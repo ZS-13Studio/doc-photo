@@ -27,7 +27,10 @@ body{color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,A
 header{position:sticky;top:0;z-index:30;background:rgba(12,17,29,.82);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line)}
 header .in{max-width:720px;margin:0 auto;padding:12px 14px}
-h1{font-size:18px;margin:0}
+.hrow{display:flex;align-items:center;gap:10px}
+h1{font-size:18px;margin:0;flex:1}
+#verBadge{flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 9px;border-radius:999px;
+  background:linear-gradient(180deg,#2f6fbd,#245a9f);border:1px solid var(--acc);color:#fff}
 .sub{color:var(--mut);font-size:12px;margin:2px 0 0}
 main{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
@@ -65,7 +68,7 @@ input[type=color]{width:52px;height:34px;border:1px solid var(--line);border-rad
 .viewport canvas{position:absolute;inset:0;width:100%;height:100%}
 #camVideo{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
 .guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gd{stroke:rgba(110,215,255,.8);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:5 4}
+.gd{stroke:rgba(110,215,255,.8);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:1.2 1}
 .go{stroke:rgba(70,240,180,.9);stroke-width:1.4;fill:rgba(70,240,180,.05);vector-effect:non-scaling-stroke}
 .gb{fill:rgba(255,205,80,.14)}
 .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;padding:12px}
@@ -95,8 +98,8 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
 </head>
 <body>
 <header><div class="in">
-  <h1>📸 Фото на документы — с телефона</h1>
-  <p class="sub">Окно = пропорция документа. Голова в овал = 70–80 % высоты. Что видишь — то и в файле.</p>
+  <div class="hrow"><h1>📸 Фото на документы — с телефона</h1><span id="verBadge">v8</span></div>
+  <p class="sub">Окно = пропорция документа (прибита CSS aspect-ratio). Голова в овал = 70–80 % высоты. Что видишь — то и в файле.</p>
 </div></header>
 <main>
 
@@ -136,13 +139,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
     <div id="vpWrap">
       <div class="viewport" id="vp">
         <canvas id="vpCanvas"></canvas>
-        <svg class="guides" id="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <rect class="gb" x="0" y="8"  width="100" height="8"></rect>
-          <rect class="gb" x="0" y="31" width="100" height="19"></rect>
-          <line class="gd" x1="50" y1="0" x2="50" y2="100"></line>
-          <ellipse class="go" cx="50" cy="46" rx="32" ry="38"></ellipse>
-          <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>
-        </svg>
+        <svg class="guides" id="guides" preserveAspectRatio="none"></svg>
         <div class="ph" id="ph">Сюда ляжет фото.<br>Палец — двигать, щипок — зум.</div>
       </div>
     </div>
@@ -167,8 +164,9 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
     </div>
 
     <p class="hint" id="faceHint"></p>
-    <p class="hint">Овал — эталон головы (70–80 % высоты кадра): макушка у верхней жёлтой полосы, подбородок у низа овала, глаза в нижней жёлтой зоне, плечи по нижнему пунктиру.</p>
+    <p class="hint">Овал — эталон головы (70–80 % высоты кадра): макушка у верхней жёлтой полосы, подбородок у низа овала, глаза в нижней жёлтой зоне, плечи по нижнему пунктиру. Овал рисован в миллиметрах документа — на любом экране он одинаковый.</p>
     <p class="hint" id="geoHint"></p>
+    <p class="hint" id="verHint">Сборка v8. Если на телефоне овал всё ещё круглый — там кэш старой сборки: открой ссылку с хвостом ?v=8 и проверь бейдж версии в шапке.</p>
   </section>
 
   <section class="card">
@@ -263,13 +261,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
     <div class="viewport" id="camVp">
       <canvas id="camCanvas"></canvas>
       <video id="camVideo" playsinline autoplay muted></video>
-      <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <rect class="gb" x="0" y="8"  width="100" height="8"></rect>
-        <rect class="gb" x="0" y="31" width="100" height="19"></rect>
-        <line class="gd" x1="50" y1="0" x2="50" y2="100"></line>
-        <ellipse class="go" cx="50" cy="46" rx="32" ry="38"></ellipse>
-        <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>
-      </svg>
+      <svg class="guides" id="camGuides" preserveAspectRatio="none"></svg>
     </div>
     <div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn" id="camFlip">🔄 Переключить</button>
@@ -311,13 +303,26 @@ const S = { fmt:FORMATS[0], corner:'none', cornerMm:5, cutLine:true, transp:fals
             bgMode:'#ffffff', bg:'#ffffff', bgCustom:'#e8e8e8', feather:1.5,
             mask:null, person:null, seg:null, segState:'idle',
             face:null, headTarget:75,
-            /* кадр — в px ОРИГИНАЛА: экран прыгает, файл не плывёт */
             view:null,
             img:null, sw:0, sh:0, url:null };
 
 let toastT;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ============ направляющие в миллиметрах документа ============
+   viewBox = реальные мм формата, поэтому овал и зоны одинаковы
+   на любом экране и не зависят от того, как браузер посчитал окно. */
+function buildGuides(svg){
+  const w=S.fmt.w, h=S.fmt.h;
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  svg.innerHTML =
+    '<rect class="gb" x="0" y="'+(0.08*h).toFixed(2)+'" width="'+w+'" height="'+(0.08*h).toFixed(2)+'"></rect>'+
+    '<rect class="gb" x="0" y="'+(0.31*h).toFixed(2)+'" width="'+w+'" height="'+(0.19*h).toFixed(2)+'"></rect>'+
+    '<line class="gd" x1="'+(w/2)+'" y1="0" x2="'+(w/2)+'" y2="'+h+'"></line>'+
+    '<ellipse class="go" cx="'+(w/2)+'" cy="'+(0.46*h).toFixed(2)+'" rx="'+(0.34*w).toFixed(2)+'" ry="'+(0.38*h).toFixed(2)+'"></ellipse>'+
+    '<line class="gd" x1="0" y1="'+(0.9*h).toFixed(2)+'" x2="'+w+'" y2="'+(0.9*h).toFixed(2)+'"></line>';
+}
 
 /* ============ форматы ============ */
 function buildFmt(){
@@ -330,7 +335,10 @@ function buildFmt(){
     box.appendChild(b);
   });
 }
-function onFmt(){ setVpSize(true); updateGeo(); updateSheetInfo(); faceHint(); updatePreview(); }
+function onFmt(){
+  buildGuides($('#guides')); buildGuides($('#camGuides'));
+  setVpSize(true); updateGeo(); updateSheetInfo(); faceHint(); updatePreview();
+}
 $('#cw').oninput=$('#ch').oninput=()=>{
   const f=FORMATS.find(x=>x.custom);
   f.w=clamp(+$('#cw').value||35,10,250); f.h=clamp(+$('#ch').value||45,10,350); onFmt();
@@ -351,7 +359,7 @@ $('#transp').onchange =e=>{ S.transp =e.target.checked; updatePreview(); };
 
 /* ============ кадр: математика в координатах оригинала ============ */
 const vp=$('#vp'), vpCanvas=$('#vpCanvas');
-const aspect=()=> (S.fmt.w||35)/(S.fmt.h||45);   // ширина/высота: для 35×45 это 0.778 — ВЕРТИКАЛЬ
+const aspect=()=> (S.fmt.w||35)/(S.fmt.h||45);
 function coverRect(){
   const r=aspect(); let w,h;
   if(S.sw/S.sh > r){ h=S.sh; w=h*r; } else { w=S.sw; h=w/r; }
@@ -360,7 +368,7 @@ function coverRect(){
 function setView(v){
   if(!S.img) return;
   const c=coverRect();
-  const w=clamp(v.w, c.w/8, c.w);   // дальше cover не отъезжаем: белых полей не будет
+  const w=clamp(v.w, c.w/8, c.w);
   const h=w/aspect();
   S.view={ w,h, x:clamp(v.x,0,Math.max(0,S.sw-w)), y:clamp(v.y,0,Math.max(0,S.sh-h)) };
   applyView();
@@ -369,13 +377,16 @@ function applyView(){ if(!S.img||!S.view) return; syncCropUI(); scheduleRender()
 function setVpSize(refit){
   const r=aspect();
   const maxW=$('#vpWrap').clientWidth||320, maxH=Math.min(window.innerHeight*.55,560);
-  let vw=maxW, vh=vw*r;
-  if(vh>maxH){ vh=maxH; vw=vh*r; }   // именно УМНОЖЕНИЕ: окно повторяет пропорцию документа
-  vp.style.width=Math.round(vw)+'px'; vp.style.height=Math.round(vh)+'px';
+  const vw=Math.min(maxW, maxH*r);
+  /* пропорцию держит сам CSS: высоту браузер выводит из aspect-ratio.
+     Никакой арифметики, которая могла бы перевернуть окно в горизонт. */
+  vp.style.width=Math.round(vw)+'px';
+  vp.style.height='auto';
+  vp.style.aspectRatio=S.fmt.w+' / '+S.fmt.h;
   if(refit&&S.img) setView(coverRect()); else applyView();
 }
 
-/* ============ ползунки кадра: живая панель, ничего не спрятано ============ */
+/* ============ ползунки кадра ============ */
 const zoomR=$('#zoomR'), posX=$('#posX'), posY=$('#posY');
 function syncCropUI(){
   if(!S.view) return;
@@ -404,7 +415,7 @@ posY.oninput=()=>{ if(!S.view) return;
   faceHint(); updatePreview(); };
 $('#headTarget').oninput=e=>{ S.headTarget=clamp(+e.target.value||75,60,85); };
 
-/* ============ жесты: пан и щипок ============ */
+/* ============ жесты ============ */
 const ptrs=new Map(); let pinch=null, last=null;
 const loc=e=>{ const r=vp.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
 vp.addEventListener('pointerdown',e=>{
@@ -467,7 +478,7 @@ $('#rotL').onclick=()=>rotate(-90);
 $('#rotR').onclick=()=>rotate(90);
 $('#reset').onclick=()=>{ setView(coverRect()); faceHint(); updatePreview(); toast('Кадр сброшен'); };
 $('#guidesOn').onchange=e=>{ $('#guides').style.display=e.target.checked?'':'none'; };
-$('#btnFace').onclick=()=>fitByFace(true);   // только по твоей команде: сам кадр не трогается
+$('#btnFace').onclick=()=>fitByFace(true);
 
 function adoptImage(src,w,h){
   S.img=src; S.sw=w; S.sh=h;
@@ -499,11 +510,12 @@ let camStream=null, camFacing='user', camRaf=0;
 function sizeCamVp(){
   const r=aspect();
   const maxW=Math.min(window.innerWidth-40,420), maxH=window.innerHeight*.6;
-  let vw=maxW, vh=vw*r;
-  if(vh>maxH){ vh=maxH; vw=vh*r; }   // камера тоже в пропорции документа, не горизонтальная
-  camVp.style.width=Math.round(vw)+'px'; camVp.style.height=Math.round(vh)+'px';
+  const vw=Math.min(maxW, maxH*r);
+  camVp.style.width=Math.round(vw)+'px';
+  camVp.style.height='auto';
+  camVp.style.aspectRatio=S.fmt.w+' / '+S.fmt.h;
 }
-function camRect(){ // видимая область видео = ровно то, что рисует превью
+function camRect(){
   const vw0=video.videoWidth, vh0=video.videoHeight;
   const bw=camVp.clientWidth, bh=camVp.clientHeight;
   const scale=Math.max(bw/vw0, bh/vh0);
@@ -548,7 +560,7 @@ async function startCam(facing){
     $('#camStatus').textContent=why+' План Б: «Системная камера» или «Галерея».';
   }
 }
-$('#btnLive').onclick=()=>{ camOverlay.hidden=false; sizeCamVp(); startCam('user'); };
+$('#btnLive').onclick=()=>{ camOverlay.hidden=false; buildGuides($('#camGuides')); sizeCamVp(); startCam('user'); };
 $('#camClose').onclick=()=>{ camOverlay.hidden=true; stopCam(); };
 $('#camFlip').onclick=()=>startCam(camFacing==='user'?'environment':'user');
 $('#camShot').onclick=()=>{
@@ -557,7 +569,7 @@ $('#camShot').onclick=()=>{
   const c=document.createElement('canvas');
   c.width=Math.round(r.visW); c.height=Math.round(r.visH);
   const x=c.getContext('2d');
-  if(camFacing==='user'){ x.translate(c.width,0); x.scale(-1,1); } // раззеркаливаем: паспорт видит тебя как люди
+  if(camFacing==='user'){ x.translate(c.width,0); x.scale(-1,1); }
   x.drawImage(video, r.sx, r.sy, r.visW, r.visH, 0, 0, c.width, c.height);
   camOverlay.hidden=true; stopCam();
   adoptImage(c,c.width,c.height);
@@ -684,7 +696,7 @@ function onFaceResults(res){
   const eL=get('leftEye'), eR=get('rightEye');
   S.face={ cx:bb.xCenter, cy:bb.yCenter, w:bb.width, h:bb.height,
            eyeY:(eL&&eR)?(eL.y+eR.y)/2:bb.yCenter-bb.height*.15 };
-  faceHint(); updatePreview();   // НИКАКОГО самодвижения кадра: только измерение
+  faceHint(); updatePreview();
 }
 function fitByFace(manual){
   if(!S.face||!S.img){ if(manual) toast('Лицо ещё не найдено — секунду'); return; }
@@ -734,7 +746,7 @@ document.querySelectorAll('#paperChips .chip').forEach(b=>b.onclick=()=>{ S.pape
   document.querySelectorAll('#paperChips .chip').forEach(x=>x.classList.toggle('on',x===b)); updateSheetInfo(); });
 $('#copies').oninput=e=>{ S.copies=clamp(+e.target.value||1,1,99); };
 
-/* ============ рендер одного фото: прямоугольник ОРИГИНАЛА → файл ============ */
+/* ============ рендер одного фото ============ */
 function renderOne(dpi){
   dpi=dpi||S.dpi;
   const W=mm2px(S.fmt.w,dpi), H=mm2px(S.fmt.h,dpi);
@@ -791,7 +803,7 @@ function renderViewport(){
   const cw=Math.max(2,Math.round(vp.clientWidth*dpr)), ch=Math.max(2,Math.round(vp.clientHeight*dpr));
   if(vpCanvas.width!==cw||vpCanvas.height!==ch){ vpCanvas.width=cw; vpCanvas.height=ch; }
   const x=vpCanvas.getContext('2d');
-  if(S.transp){ // шахматка = «здесь прозрачно», честно и наглядно
+  if(S.transp){
     const s=Math.max(6,Math.round(cw/24));
     for(let j=0;j<ch;j+=s) for(let i=0;i<cw;i+=s){
       x.fillStyle=((i/s+j/s)&1)?'#1a2233':'#141b2a'; x.fillRect(i,j,s,s);
@@ -981,6 +993,7 @@ window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
 });
 
 /* ============ старт ============ */
+buildGuides($('#guides')); buildGuides($('#camGuides'));
 buildFmt(); syncCorner(); chipSync('#dpiChips',S.dpi); chipSync('#typeChips',S.type);
 updateGeo(); updateSheetInfo(); setVpSize(true); updatePreview(); faceHint();
 })();
