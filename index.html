@@ -8,17 +8,30 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Фото на документы — с телефона</title>
 <style>
-:root{--card:#161d2c;--card2:#1e2739;--txt:#e8edf7;--mut:#93a0b8;--acc:#4da3ff;--acc2:#2dd4a7;--line:#26304a}
+:root{--card:#161d2c;--card2:#1e2739;--txt:#e8edf7;--mut:#93a0b8;--acc:#4da3ff;--acc2:#2dd4a7;--warn:#ffcd50;--line:#26304a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
-body{background:linear-gradient(180deg,#0c111d,#0f1420 30%);color:var(--txt);
-     font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-     padding-bottom:calc(46px + env(safe-area-inset-bottom,0px))} /* низ не обрежется даже с жестовой полосой */
-header{max-width:720px;margin:0 auto;padding:14px 14px 4px}
-h1{font-size:19px;margin:0}
-.sub{color:var(--mut);font-size:12.5px;margin:2px 0 0}
-main{max-width:720px;margin:0 auto;padding:8px 12px;display:flex;flex-direction:column;gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+html{scrollbar-width:thin;scrollbar-color:#2f6fbd #0c111d}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0c111d}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2f6fbd,#245a9f);border-radius:8px;border:2px solid #0c111d}
+::-webkit-scrollbar-thumb:hover{background:#4da3ff}
+body{color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(77,163,255,.16), transparent 60%),
+    radial-gradient(700px 420px at -10% 30%, rgba(45,212,167,.10), transparent 60%),
+    radial-gradient(800px 500px at 50% 110%, rgba(255,205,80,.07), transparent 60%),
+    linear-gradient(180deg,#0c111d,#0f1420 30%);
+  background-attachment:fixed;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:30;background:rgba(12,17,29,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+header .in{max-width:720px;margin:0 auto;padding:12px 14px}
+h1{font-size:18px;margin:0}
+.sub{color:var(--mut);font-size:12px;margin:2px 0 0}
+main{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .card h2{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:0 0 8px;font-weight:700}
 .hint{color:var(--mut);font-size:12px;margin:8px 0 0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -26,44 +39,52 @@ main{max-width:720px;margin:0 auto;padding:8px 12px;display:flex;flex-direction:
 .col{display:flex;flex-direction:column;gap:8px;flex:1;min-width:180px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:7px 10px;
-      font-size:13px;cursor:pointer;text-align:left;
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 5px rgba(0,0,0,.35)} /* плоско, но с 3D-душой */
+  font-size:13px;cursor:pointer;text-align:left;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 5px rgba(0,0,0,.35)}
 .chip b{font-weight:600}
 .chip small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
 .chip.on{background:linear-gradient(180deg,#2f6fbd,#245a9f);border-color:var(--acc)}
 .chip.on small{color:#cfe3ff}
 .btn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;
-     font-size:13.5px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 5px rgba(0,0,0,.35)}
+  font-size:13.5px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 5px rgba(0,0,0,.35)}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:linear-gradient(180deg,#2f7fe0,#1f5fb0);border-color:var(--acc);color:#fff}
 .btn.mini{padding:6px 9px;font-size:12.5px}
 .btn.wide{flex:1}
+.btn:disabled{opacity:.45;cursor:default}
 label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
 input[type=number]{background:#0d1322;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 8px;width:86px;font-size:14px}
 input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=range]:disabled{opacity:.35}
 input[type=color]{width:52px;height:34px;border:1px solid var(--line);border-radius:8px;background:#0d1322;padding:2px}
 .cb{display:flex;gap:7px;align-items:center;font-size:13px}
 .cb input{accent-color:var(--acc2);width:17px;height:17px}
 #vpWrap{display:flex;justify-content:center;margin:10px 0}
 .viewport{position:relative;overflow:hidden;background:#0a0e17;border:1px solid var(--line);border-radius:8px;
-          touch-action:none;user-select:none}
-.viewport img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
-#camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#camVideo.mir{transform:scaleX(-1)} /* селфи зеркалим для удобства, снимок потом раззеркалим */
+  touch-action:none;user-select:none}
+.viewport canvas{position:absolute;inset:0;width:100%;height:100%}
+#camVideo{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
 .guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gd{stroke:rgba(110,215,255,.8);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:5 4}
 .go{stroke:rgba(70,240,180,.9);stroke-width:1.4;fill:rgba(70,240,180,.05);vector-effect:non-scaling-stroke}
 .gb{fill:rgba(255,205,80,.14)}
 .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;padding:12px}
+.cropPanel{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cropPanel .cr{display:grid;grid-template-columns:86px 1fr 52px;gap:8px;align-items:center;font-size:12.5px;color:var(--mut)}
+.cropPanel .cr b{color:var(--txt);text-align:right;font-size:12px}
 .thumb{display:flex;flex-direction:column;gap:4px;align-items:center}
 #prev{background:#fff;border-radius:6px;max-width:132px}
 #prevCap{font-size:10.5px;color:var(--mut);text-align:center}
 #camOverlay{position:fixed;inset:0;background:rgba(5,8,14,.94);z-index:60;display:flex;align-items:center;justify-content:center;padding:14px}
 #camOverlay[hidden]{display:none}
 .camBox{width:100%;max-width:420px}
-#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#1c2740;
-       border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;
-       pointer-events:none;transition:.25s;z-index:70;max-width:88vw}
+#actionBar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:8px;align-items:center;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+  background:rgba(12,17,29,.88);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+#barHead{flex:none;font-size:12px;padding:7px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);
+  background:#1c2740;border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;
+  pointer-events:none;transition:.25s;z-index:70;max-width:88vw}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 ul.check{margin:0;padding-left:4px;list-style:none;font-size:13px;color:#cfd8e8}
 ul.check li{margin:5px 0;display:flex;gap:8px;align-items:flex-start}
@@ -73,10 +94,10 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
 </style>
 </head>
 <body>
-<header>
+<header><div class="in">
   <h1>📸 Фото на документы — с телефона</h1>
-  <p class="sub">Миллиметры честные, dpi настоящий, фон белый, голова по ГОСТу.</p>
-</header>
+  <p class="sub">Окно = пропорция документа. Голова в овал = 70–80 % высоты. Что видишь — то и в файле.</p>
+</div></header>
 <main>
 
   <section class="card">
@@ -111,31 +132,42 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
       <button class="btn" id="btnSys">📷 Системная камера</button>
       <button class="btn" id="btnGallery">🖼 Галерея</button>
     </div>
-    <p class="hint">Живая камера открывается прямо в окне формата. Системная снимает во весь экран (это нормально, так умеет ОС), формат применяется кропом здесь.</p>
+    <p class="hint">Окно ниже — живой рендер будущего файла в пропорции документа: фон, свет и уголок уже применены. Выровнял голову по овалу — значит, так и сохранится.</p>
     <div id="vpWrap">
       <div class="viewport" id="vp">
-        <img id="photo" alt="" hidden>
+        <canvas id="vpCanvas"></canvas>
         <svg class="guides" id="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <rect class="gb" x="0" y="8"  width="100" height="8"></rect>   <!-- зона макушки -->
-          <rect class="gb" x="0" y="31" width="100" height="19"></rect>  <!-- зона глаз -->
+          <rect class="gb" x="0" y="8"  width="100" height="8"></rect>
+          <rect class="gb" x="0" y="31" width="100" height="19"></rect>
           <line class="gd" x1="50" y1="0" x2="50" y2="100"></line>
-          <ellipse class="go" cx="50" cy="48" rx="23" ry="38"></ellipse> <!-- эталон головы ~76% -->
-          <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>       <!-- линия плеч -->
+          <ellipse class="go" cx="50" cy="46" rx="32" ry="38"></ellipse>
+          <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>
         </svg>
         <div class="ph" id="ph">Сюда ляжет фото.<br>Палец — двигать, щипок — зум.</div>
       </div>
     </div>
-    <div class="row spread">
-      <label class="cb"><input type="checkbox" id="guidesOn" checked> направляющие</label>
-      <div class="row">
-        <button class="btn mini" id="btnFace">🎯 По лицу</button>
-        <button class="btn mini" id="rotL">⟲ 90°</button>
-        <button class="btn mini" id="rotR">⟳ 90°</button>
-        <button class="btn mini" id="reset">Сброс</button>
+
+    <div class="cropPanel">
+      <div class="cr"><span>Зум</span><input type="range" id="zoomR" min="100" max="800" step="1" value="100"><b id="zoomVal">1,00×</b></div>
+      <div class="cr"><span>Сдвиг ↔</span><input type="range" id="posX" min="0" max="100" step="1" value="50"><b id="posXVal">50</b></div>
+      <div class="cr"><span>Сдвиг ↕</span><input type="range" id="posY" min="0" max="100" step="1" value="50"><b id="posYVal">50</b></div>
+      <div class="row spread">
+        <label class="fld" style="flex-direction:row;align-items:center;gap:6px">Голова, %<input type="number" id="headTarget" min="60" max="85" step="1" value="75" style="width:64px"></label>
+        <div class="row">
+          <button class="btn mini" id="btnFace">🎯 По лицу</button>
+          <button class="btn mini" id="rotL">⟲ 90°</button>
+          <button class="btn mini" id="rotR">⟳ 90°</button>
+          <button class="btn mini" id="reset">Сброс</button>
+        </div>
+      </div>
+      <div class="row spread">
+        <label class="cb"><input type="checkbox" id="guidesOn" checked> направляющие</label>
+        <span class="hint" style="margin:0">ползунки работают вслепую не хуже пальца</span>
       </div>
     </div>
+
     <p class="hint" id="faceHint"></p>
-    <p class="hint">Жёлтые полосы: верхняя — где быть макушке, нижняя — линия глаз. Овал — эталон головы, нижний пунктир — плечи.</p>
+    <p class="hint">Овал — эталон головы (70–80 % высоты кадра): макушка у верхней жёлтой полосы, подбородок у низа овала, глаза в нижней жёлтой зоне, плечи по нижнему пунктиру.</p>
     <p class="hint" id="geoHint"></p>
   </section>
 
@@ -152,7 +184,10 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
     </div>
     <div class="row spread" style="margin-top:8px"><span style="font-size:13px">Мягкость края</span><b id="featherVal">1,5 px</b></div>
     <input type="range" id="feather" min="0" max="4" step="0.5" value="1.5">
-    <p class="hint" id="segStatus">Белый фон включён по умолчанию: после загрузки фото нейросеть сама отделит тебя от фона (один раз ~2 МБ, дальше из кэша).</p>
+    <div class="row spread" style="margin-top:6px">
+      <p class="hint" id="segStatus" style="margin:0;flex:1">Белый фон включён по умолчанию: после загрузки фото нейросеть сама отделит тебя от фона (один раз ~2 МБ, дальше из кэша).</p>
+      <button class="btn mini" id="aiRetry" hidden>↻ Ещё раз</button>
+    </div>
   </section>
 
   <section class="card">
@@ -207,7 +242,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
       <li>Одежда однотонная, НЕ форменная и НЕ камуфляж: инспектор не должен думать, что ты при исполнении.</li>
       <li>Свет ровный: без бликов на лице и тени под подбородком. Окно — спереди, а не за спиной.</li>
       <li>Голова прямо, плечи горизонтальны, взгляд в камеру.</li>
-      <li>Высота головы 70–80 % кадра (приложение само подскажет процент и подгонит кнопкой 🎯).</li>
+      <li>Высота головы 70–80 % кадра: макушка и подбородок вписаны в овал (приложение подскажет процент; 🎯 подгонит по твоей цели).</li>
       <li>Рот закрыт, выражение лица «я спокоен как удав».</li>
       <li>Очки без бликов и тонировки, глаза полностью видны. Бликует — поверни голову на 5–10°.</li>
       <li>Волосы не закрывают овал лица.</li>
@@ -217,16 +252,22 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
   </section>
 </main>
 
-<!-- оверлей живой камеры: кадр ровно в формате документа -->
+<div id="actionBar">
+  <span id="barHead">Голова —</span>
+  <button class="btn primary wide" id="btnSaveBar">💾 Скачать фото</button>
+  <button class="btn" id="btnSheetBar">🗒 Лист</button>
+</div>
+
 <div id="camOverlay" hidden>
   <div class="camBox">
     <div class="viewport" id="camVp">
+      <canvas id="camCanvas"></canvas>
       <video id="camVideo" playsinline autoplay muted></video>
       <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
         <rect class="gb" x="0" y="8"  width="100" height="8"></rect>
         <rect class="gb" x="0" y="31" width="100" height="19"></rect>
         <line class="gd" x1="50" y1="0" x2="50" y2="100"></line>
-        <ellipse class="go" cx="50" cy="48" rx="23" ry="38"></ellipse>
+        <ellipse class="go" cx="50" cy="46" rx="32" ry="38"></ellipse>
         <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>
       </svg>
     </div>
@@ -250,7 +291,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
 /* ============ утилиты ============ */
 const $ = s => document.querySelector(s);
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
-const mm2px = (mm,dpi) => Math.round(mm*dpi/25.4);   // вся магия начинается здесь
+const mm2px = (mm,dpi) => Math.round(mm*dpi/25.4);
 
 /* ============ данные ============ */
 const FORMATS = [
@@ -267,12 +308,10 @@ const PAPERS = [{w:100,h:150,label:'10×15'},{w:210,h:297,label:'A4'}];
 const S = { fmt:FORMATS[0], corner:'none', cornerMm:5, cutLine:true, transp:false,
             dpi:300, type:'jpeg', q:.94, fx:{b:100,c:100,s:100,g:false},
             paper:PAPERS[0], copies:0,
-            bgMode:'#ffffff', bg:'#ffffff', bgCustom:'#e8e8e8', feather:1.5, // белый по умолчанию
+            bgMode:'#ffffff', bg:'#ffffff', bgCustom:'#e8e8e8', feather:1.5,
             mask:null, person:null, seg:null, segState:'idle',
-            face:null,
-            /* ГЛАВНОЕ В v5: кадр хранится в px ОРИГИНАЛА, а не экрана.
-               view = {x,y,w,h} — видимый прямоугольник исходного фото.
-               Экран прыгает, адресная строка танцует — файл не плывёт. */
+            face:null, headTarget:75,
+            /* кадр — в px ОРИГИНАЛА: экран прыгает, файл не плывёт */
             view:null,
             img:null, sw:0, sh:0, url:null };
 
@@ -280,7 +319,7 @@ let toastT;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 
-/* ============ чипы форматов ============ */
+/* ============ форматы ============ */
 function buildFmt(){
   const box=$('#fmtChips'); box.innerHTML='';
   FORMATS.forEach(f=>{
@@ -311,9 +350,9 @@ $('#cutLine').onchange=e=>{ S.cutLine=e.target.checked; updatePreview(); };
 $('#transp').onchange =e=>{ S.transp =e.target.checked; updatePreview(); };
 
 /* ============ кадр: математика в координатах оригинала ============ */
-const vp=$('#vp'), photo=$('#photo');
-const aspect=()=> (S.fmt.w||35)/(S.fmt.h||45);
-function coverRect(){ // стартовый кадр: фото покрывает рамку целиком, без белых полей
+const vp=$('#vp'), vpCanvas=$('#vpCanvas');
+const aspect=()=> (S.fmt.w||35)/(S.fmt.h||45);   // ширина/высота: для 35×45 это 0.778 — ВЕРТИКАЛЬ
+function coverRect(){
   const r=aspect(); let w,h;
   if(S.sw/S.sh > r){ h=S.sh; w=h*r; } else { w=S.sw; h=w/r; }
   return {w,h,x:(S.sw-w)/2,y:(S.sh-h)/2};
@@ -321,24 +360,49 @@ function coverRect(){ // стартовый кадр: фото покрывае�
 function setView(v){
   if(!S.img) return;
   const c=coverRect();
-  const w=clamp(v.w, c.w/8, c.w);   // дальше cover не отъезжаем: белых полос не будет НИКОГДА
+  const w=clamp(v.w, c.w/8, c.w);   // дальше cover не отъезжаем: белых полей не будет
   const h=w/aspect();
   S.view={ w,h, x:clamp(v.x,0,Math.max(0,S.sw-w)), y:clamp(v.y,0,Math.max(0,S.sh-h)) };
   applyView();
 }
-function applyView(){ // экран — просто проекция кадра; на файл не влияет
-  if(!S.img||!S.view) return;
-  const scale=vp.clientWidth/S.view.w;
-  photo.style.width=(S.sw*scale)+'px';
-  photo.style.transform='translate('+(-S.view.x*scale)+'px,'+(-S.view.y*scale)+'px)';
-}
+function applyView(){ if(!S.img||!S.view) return; syncCropUI(); scheduleRender(); }
 function setVpSize(refit){
   const r=aspect();
-  const maxW=$('#vpWrap').clientWidth||320, maxH=Math.min(window.innerHeight*.5,520);
-  let vw=maxW, vh=vw*r; if(vh>maxH){ vh=maxH; vw=vh/r; }
+  const maxW=$('#vpWrap').clientWidth||320, maxH=Math.min(window.innerHeight*.55,560);
+  let vw=maxW, vh=vw*r;
+  if(vh>maxH){ vh=maxH; vw=vh*r; }   // именно УМНОЖЕНИЕ: окно повторяет пропорцию документа
   vp.style.width=Math.round(vw)+'px'; vp.style.height=Math.round(vh)+'px';
   if(refit&&S.img) setView(coverRect()); else applyView();
 }
+
+/* ============ ползунки кадра: живая панель, ничего не спрятано ============ */
+const zoomR=$('#zoomR'), posX=$('#posX'), posY=$('#posY');
+function syncCropUI(){
+  if(!S.view) return;
+  const c=coverRect();
+  const z=Math.round(c.w/S.view.w*100);
+  zoomR.value=clamp(z,100,800);
+  $('#zoomVal').textContent=(z/100).toFixed(2).replace('.',',')+'×';
+  const rx=Math.max(0,S.sw-S.view.w), ry=Math.max(0,S.sh-S.view.h);
+  posX.value=rx?Math.round(S.view.x/rx*100):0;
+  posY.value=ry?Math.round(S.view.y/ry*100):0;
+  posX.disabled=!rx; posY.disabled=!ry;
+  $('#posXVal').textContent=posX.value; $('#posYVal').textContent=posY.value;
+}
+zoomR.oninput=()=>{
+  if(!S.view) return;
+  const c=coverRect(), nw=c.w/(+zoomR.value/100);
+  const cx=S.view.x+S.view.w/2, cy=S.view.y+S.view.h/2;
+  setView({w:nw, x:cx-nw/2, y:cy-(nw/aspect())/2});
+  faceHint(); updatePreview();
+};
+posX.oninput=()=>{ if(!S.view) return;
+  setView({w:S.view.w, x:Math.max(0,S.sw-S.view.w)*(+posX.value/100), y:S.view.y});
+  faceHint(); updatePreview(); };
+posY.oninput=()=>{ if(!S.view) return;
+  setView({w:S.view.w, x:S.view.x, y:Math.max(0,S.sh-S.view.h)*(+posY.value/100)});
+  faceHint(); updatePreview(); };
+$('#headTarget').oninput=e=>{ S.headTarget=clamp(+e.target.value||75,60,85); };
 
 /* ============ жесты: пан и щипок ============ */
 const ptrs=new Map(); let pinch=null, last=null;
@@ -359,7 +423,7 @@ vp.addEventListener('pointermove',e=>{
     const q=[...ptrs.values()], d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1;
     const mx=(q[0].x+q[1].x)/2, my=(q[0].y+q[1].y)/2;
     const s0=vp.clientWidth/pinch.view.w;
-    const ux=pinch.view.x+pinch.mx/s0, uy=pinch.view.y+pinch.my/s0; // точка под пальцами не плывёт
+    const ux=pinch.view.x+pinch.mx/s0, uy=pinch.view.y+pinch.my/s0;
     const c=coverRect();
     const nw=clamp(pinch.view.w*pinch.d/d, c.w/8, c.w);
     const ns=vp.clientWidth/nw;
@@ -372,7 +436,7 @@ vp.addEventListener('pointermove',e=>{
 const endPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2)pinch=null;
   if(!ptrs.size){ last=null; faceHint(); updatePreview(); } };
 vp.addEventListener('pointerup',endPtr); vp.addEventListener('pointercancel',endPtr);
-vp.addEventListener('wheel',e=>{ // бонус для десктопа: колесо = зум
+vp.addEventListener('wheel',e=>{
   if(!S.img||!S.view) return; e.preventDefault();
   const p=loc(e), scale=vp.clientWidth/S.view.w;
   const ux=S.view.x+p.x/scale, uy=S.view.y+p.y/scale;
@@ -384,7 +448,7 @@ vp.addEventListener('wheel',e=>{ // бонус для десктопа: коле
 },{passive:false});
 
 /* ============ поворот и загрузка ============ */
-function rotCanvas(src,deg){ // поворот через канвас: качество оригинала не трогаем
+function rotCanvas(src,deg){
   const c=document.createElement('canvas');
   if(Math.abs(deg)===90){ c.width=src.height; c.height=src.width; } else { c.width=src.width; c.height=src.height; }
   const x=c.getContext('2d');
@@ -395,32 +459,30 @@ function rotCanvas(src,deg){ // поворот через канвас: каче
 function rotate(deg){
   if(!S.img) return;
   S.img=rotCanvas(S.img,deg); S.sw=S.img.width; S.sh=S.img.height;
-  if(S.mask) S.mask=rotCanvas(S.mask,deg);   // маска поворачивается вместе с хозяином
-  S.face=null; faceAutoDone=false;           // лицо ищем заново: координаты уехали
-  photo.src=S.img.toDataURL('image/jpeg',.95); // только для показа
+  if(S.mask) S.mask=rotCanvas(S.mask,deg);
+  S.face=null;
   buildPerson(); setView(coverRect()); queueFace(); faceHint(); updatePreview();
 }
 $('#rotL').onclick=()=>rotate(-90);
 $('#rotR').onclick=()=>rotate(90);
 $('#reset').onclick=()=>{ setView(coverRect()); faceHint(); updatePreview(); toast('Кадр сброшен'); };
 $('#guidesOn').onchange=e=>{ $('#guides').style.display=e.target.checked?'':'none'; };
-$('#btnFace').onclick=()=>fitByFace(true);
+$('#btnFace').onclick=()=>fitByFace(true);   // только по твоей команде: сам кадр не трогается
 
-function adoptImage(src,w,h){ // общий вход для фото: галерея, системная камера, живая камера
+function adoptImage(src,w,h){
   S.img=src; S.sw=w; S.sh=h;
-  S.mask=null; S.person=null; S.face=null; faceAutoDone=false;
-  if(src instanceof HTMLCanvasElement){ photo.src=src.toDataURL('image/jpeg',.95); }
+  S.mask=null; S.person=null; S.face=null;
+  $('#ph').style.display='none';
   setVpSize(true); updateGeo(); updateSheetInfo(); faceHint(); updatePreview();
-  if(S.bgMode!=='none') ensureSeg();  // белый фон — сам, без напоминаний
-  ensureFace();                       // и голову тоже сами измерим
+  if(S.bgMode!=='none') ensureSeg();
+  ensureFace();
 }
 function loadFile(f){
   if(!f) return;
   const url=URL.createObjectURL(f), im=new Image();
   im.onload=()=>{ if(S.url)URL.revokeObjectURL(S.url); S.url=url;
-    photo.src=url; photo.hidden=false; $('#ph').style.display='none';
     adoptImage(im,im.naturalWidth||im.width,im.naturalHeight||im.height);
-    toast('Фото на месте. Фон станет белым сам, голову подгоню кнопкой 🎯.');
+    toast('Фото на месте. Выровнял голову по овалу — так и сохранится.');
   };
   im.onerror=()=>toast('Не смог прочитать файл 😔');
   im.src=url;
@@ -431,30 +493,52 @@ $('#btnGallery').onclick=()=>$('#fGal').click();
   $('#'+id).onchange=e=>{ loadFile(e.target.files[0]); e.target.value=''; };
 });
 
-/* ============ живая камера в окне формата ============ */
-const camOverlay=$('#camOverlay'), camVp=$('#camVp'), video=$('#camVideo');
-let camStream=null, camFacing='user';
+/* ============ живая камера: превью и снимок из ОДНОЙ математики ============ */
+const camOverlay=$('#camOverlay'), camVp=$('#camVp'), camCanvas=$('#camCanvas'), video=$('#camVideo');
+let camStream=null, camFacing='user', camRaf=0;
 function sizeCamVp(){
   const r=aspect();
-  const maxW=Math.min(window.innerWidth-40,420), maxH=window.innerHeight*.55;
-  let vw=maxW, vh=vw*r; if(vh>maxH){ vh=maxH; vw=vh/r; }
+  const maxW=Math.min(window.innerWidth-40,420), maxH=window.innerHeight*.6;
+  let vw=maxW, vh=vw*r;
+  if(vh>maxH){ vh=maxH; vw=vh*r; }   // камера тоже в пропорции документа, не горизонтальная
   camVp.style.width=Math.round(vw)+'px'; camVp.style.height=Math.round(vh)+'px';
 }
-function stopCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
+function camRect(){ // видимая область видео = ровно то, что рисует превью
+  const vw0=video.videoWidth, vh0=video.videoHeight;
+  const bw=camVp.clientWidth, bh=camVp.clientHeight;
+  const scale=Math.max(bw/vw0, bh/vh0);
+  const visW=bw/scale, visH=bh/scale;
+  return {sx:(vw0-visW)/2, sy:(vh0-visH)/2, visW, visH, vw0, vh0};
+}
+function camLoop(){
+  camRaf=requestAnimationFrame(camLoop);
+  if(!video.videoWidth) return;
+  const r=camRect();
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const cw=Math.round(camVp.clientWidth*dpr), ch=Math.round(camVp.clientHeight*dpr);
+  if(camCanvas.width!==cw||camCanvas.height!==ch){ camCanvas.width=cw; camCanvas.height=ch; }
+  const x=camCanvas.getContext('2d');
+  x.save();
+  if(camFacing==='user'){ x.translate(cw,0); x.scale(-1,1); }
+  x.drawImage(video, r.sx, r.sy, r.visW, r.visH, 0, 0, cw, ch);
+  x.restore();
+}
+function stopCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=0; } }
 async function startCam(facing){
   stopCam(); camFacing=facing;
   $('#camStatus').textContent='Запускаю камеру…';
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    $('#camStatus').textContent='Браузер не отдаёт камеру внутрь страницы (обычно потому, что страница открыта не по HTTPS). Жми «Системная камера» — это план Б.';
+    $('#camStatus').textContent='Браузер не отдаёт камеру внутрь страницы (нужен HTTPS). Жми «Системная камера» — это план Б.';
     return;
   }
   try{
     camStream=await navigator.mediaDevices.getUserMedia({audio:false,
       video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}}});
     video.srcObject=camStream;
-    video.classList.toggle('mir',facing==='user'); // селфи зеркалим, как в зеркале ванной
     await video.play();
-    $('#camStatus').textContent='Рамка = формат документа. Держи голову в овале и жми «Щёлкнуть».';
+    if(!camRaf) camLoop();
+    $('#camStatus').textContent='Рамка = формат документа. Впиши голову в овал и жми «Щёлкнуть»: снимок = ровно эта рамка.';
   }catch(err){
     const why={NotAllowedError:'Камера не разрешена. Разреши в настройках браузера/сайта.',
                NotFoundError:'Камера не найдена.',
@@ -468,73 +552,86 @@ $('#btnLive').onclick=()=>{ camOverlay.hidden=false; sizeCamVp(); startCam('user
 $('#camClose').onclick=()=>{ camOverlay.hidden=true; stopCam(); };
 $('#camFlip').onclick=()=>startCam(camFacing==='user'?'environment':'user');
 $('#camShot').onclick=()=>{
-  const vw0=video.videoWidth, vh0=video.videoHeight;
-  if(!vw0) return toast('Камера ещё не стартовала');
-  // берём ровно видимую область: cover-кроп по центру в пропорции формата
-  const r=aspect(), a=vw0/vh0;
-  let sw,sh,sx,sy;
-  if(a>r){ sh=vh0; sw=vh0*r; sx=(vw0-sw)/2; sy=0; }
-  else   { sw=vw0; sh=vw0/r; sx=0; sy=(vh0-sh)/2; }
+  if(!video.videoWidth) return toast('Камера ещё не стартовала');
+  const r=camRect();
   const c=document.createElement('canvas');
-  c.width=Math.round(sw); c.height=Math.round(sh);
+  c.width=Math.round(r.visW); c.height=Math.round(r.visH);
   const x=c.getContext('2d');
   if(camFacing==='user'){ x.translate(c.width,0); x.scale(-1,1); } // раззеркаливаем: паспорт видит тебя как люди
-  x.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
+  x.drawImage(video, r.sx, r.sy, r.visW, r.visH, 0, 0, c.width, c.height);
   camOverlay.hidden=true; stopCam();
-  photo.hidden=false; $('#ph').style.display='none';
   adoptImage(c,c.width,c.height);
-  toast('Кадр захвачен в формате! Фон белеет, голова меряется.');
+  toast('Кадр захвачен ровно по рамке. Ничего не съезжает.');
 };
 
-/* ============ фон: нейросеть MediaPipe Selfie Segmentation ============ */
-const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465629/';
+/* ============ нейросети: два CDN и кнопка «ещё раз» ============ */
+function loadLib(name,ver,file){
+  const bases=['https://cdn.jsdelivr.net/npm/'+name+'@'+ver+'/',
+               'https://unpkg.com/'+name+'@'+ver+'/'];
+  return new Promise((res,rej)=>{
+    let i=0;
+    const next=()=>{
+      if(i>=bases.length) return rej(new Error('cdn'));
+      const base=bases[i++];
+      const s=document.createElement('script'); s.src=base+file; s.crossOrigin='anonymous';
+      s.onload=()=>res(base);
+      s.onerror=()=>{ s.remove(); next(); };
+      document.head.appendChild(s);
+    };
+    next();
+  });
+}
 function segSetText(t){ $('#segStatus').textContent=t; }
-function loadScript(src){ return new Promise((res,rej)=>{
-  const s=document.createElement('script'); s.src=src; s.crossOrigin='anonymous';
-  s.onload=res; s.onerror=rej; document.head.appendChild(s);
-});}
+function syncRetry(){ $('#aiRetry').hidden = !(S.segState==='error'||fdState==='error'); }
+$('#aiRetry').onclick=()=>{
+  if(S.segState==='error'){ S.segState='idle'; S.seg=null; }
+  if(fdState==='error'){ fdState='idle'; fd=null; }
+  syncRetry();
+  if(S.img&&S.bgMode!=='none') ensureSeg();
+  if(S.img) ensureFace();
+};
 function ensureSeg(){
   if(S.segState==='loading') return;
   if(S.segState==='ready'&&S.seg){ runSeg(); return; }
   if(!S.img){ segSetText('Сначала загрузи фото — потом буду отделять фон.'); return; }
   S.segState='loading'; segSetText('Гружу нейросеть фона (~2 МБ, один раз за сеанс)…');
-  loadScript(SEG_CDN+'selfie_segmentation.js').then(()=>{
-    const seg=new SelfieSegmentation({locateFile:f=>SEG_CDN+f});
-    seg.setOptions({modelSelection:1});          // модель поточнее
+  loadLib('@mediapipe/selfie_segmentation','0.1.1675465629','selfie_segmentation.js').then(base=>{
+    const seg=new SelfieSegmentation({locateFile:f=>base+f});
+    seg.setOptions({modelSelection:1});
     seg.onResults(onSegResults);
-    S.seg=seg; S.segState='ready';
+    S.seg=seg; S.segState='ready'; syncRetry();
     runSeg();
   }).catch(()=>{
-    S.segState='error';
-    segSetText('Нейросети фона нет сети 😔 Сохраню с родным фоном и предупрежу. Само приложение работает офлайн.');
-    toast('Нейросеть фона не загрузилась: нет сети');
+    S.segState='error'; syncRetry();
+    segSetText('Нейросеть фона не загрузилась (оба CDN). Жми «↻ Ещё раз» или сохрани с родным фоном.');
+    toast('Нейросеть фона не загрузилась');
   });
 }
 function runSeg(){
   if(!S.seg||!S.img) return;
   segSetText('Нейросеть смотрит на фото…');
-  const maxD=768, sc=Math.min(1,maxD/Math.max(S.sw,S.sh)); // кормим уменьшенную копию: быстрее и сытее
+  const maxD=768, sc=Math.min(1,maxD/Math.max(S.sw,S.sh));
   const c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(S.sw*sc)); c.height=Math.max(1,Math.round(S.sh*sc));
   c.getContext('2d').drawImage(S.img,0,0,c.width,c.height);
-  S.seg.send({image:c}).catch(()=>{ S.segState='error'; segSetText('Нейросеть отказалась смотреть на фото 😔'); });
+  S.seg.send({image:c}).catch(()=>{ S.segState='error'; syncRetry(); segSetText('Нейросеть отказалась смотреть на фото 😔 Жми «↻ Ещё раз».'); });
 }
 function onSegResults(res){
   const m=res.segmentationMask; if(!m) return;
   const mc=document.createElement('canvas'); mc.width=S.sw; mc.height=S.sh;
-  mc.getContext('2d').drawImage(m,0,0,S.sw,S.sh); // растягиваем маску до оригинала
-  S.mask=mc; S.segState='ready';
+  mc.getContext('2d').drawImage(m,0,0,S.sw,S.sh);
+  S.mask=mc; S.segState='ready'; syncRetry();
   segSetText('Фон отделён ✓ Ты стоишь на белом, как и положено на документе.');
   buildPerson(); updatePreview(); toast('Фон отделён ✓');
 }
-function buildPerson(){ // слой «человек без фона»: фото, обрезанное маской
+function buildPerson(){
   if(!S.mask||!S.img){ S.person=null; return; }
   const c=document.createElement('canvas'); c.width=S.sw; c.height=S.sh;
   const x=c.getContext('2d');
   x.drawImage(S.img,0,0);
   x.globalCompositeOperation='destination-in';
   if(S.feather>0 && ('filter' in x)){
-    x.filter='blur('+(S.feather*Math.max(S.sw,S.sh)/1000)+'px)'; // мягкий край, без «ножниц парикмахера»
+    x.filter='blur('+(S.feather*Math.max(S.sw,S.sh)/1000)+'px)';
   }
   x.drawImage(S.mask,0,0);
   x.filter='none'; x.globalCompositeOperation='source-over';
@@ -555,21 +652,20 @@ $('#feather').oninput=e=>{ S.feather=+e.target.value;
   $('#featherVal').textContent=String(S.feather).replace('.',',')+' px';
   buildPerson(); updatePreview(); };
 
-/* ============ лицо: автоподгонка и контроль размера головы ============ */
-const FD_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1643778439/';
-let fd=null, fdState='idle', fdTimer=0, faceAutoDone=false;
+/* ============ лицо: измеряем всегда, двигаем только по 🎯 ============ */
+let fd=null, fdState='idle', fdTimer=0;
 function ensureFace(){
   if(fdState==='loading') return;
   if(fdState==='ready'&&fd){ queueFace(); return; }
   if(!S.img) return;
   fdState='loading';
-  loadScript(FD_CDN+'face_detection.js').then(()=>{
-    fd=new FaceDetection({locateFile:f=>FD_CDN+f});
+  loadLib('@mediapipe/face_detection','0.4.1643778439','face_detection.js').then(base=>{
+    fd=new FaceDetection({locateFile:f=>base+f});
     fd.setOptions({model:'short',minDetectionConfidence:.5});
     fd.onResults(onFaceResults);
-    fdState='ready'; queueFace();
-  }).catch(()=>{ fdState='error';
-    $('#faceHint').textContent='Автоподгонка по лицу недоступна (нет сети). Целимся по овалу вручную.'; });
+    fdState='ready'; syncRetry(); queueFace();
+  }).catch(()=>{ fdState='error'; syncRetry();
+    $('#faceHint').textContent='Автоподгонка по лицу недоступна (CDN молчит). Жми «↻ Ещё раз» в разделе 4 или целимся по овалу вручную — ползунки рядом.'; });
 }
 function queueFace(){ clearTimeout(fdTimer); fdTimer=setTimeout(runFace,350); }
 function runFace(){
@@ -583,51 +679,52 @@ function runFace(){
 function onFaceResults(res){
   const d=(res.detections&&res.detections[0])||null;
   if(!d||!d.boundingBox){ S.face=null; faceHint(); return; }
-  const bb=d.boundingBox, lm=d.landmarks||[];      // координаты нормированные (0..1)
+  const bb=d.boundingBox, lm=d.landmarks||[];
   const get=n=>{ const p=lm.find(l=>l.name===n); return p?{x:p.x,y:p.y}:null; };
   const eL=get('leftEye'), eR=get('rightEye');
   S.face={ cx:bb.xCenter, cy:bb.yCenter, w:bb.width, h:bb.height,
            eyeY:(eL&&eR)?(eL.y+eR.y)/2:bb.yCenter-bb.height*.15 };
-  if(!faceAutoDone){ faceAutoDone=true; fitByFace(false); } // первый раз ставим кадр сами
-  faceHint(); updatePreview();
+  faceHint(); updatePreview();   // НИКАКОГО самодвижения кадра: только измерение
 }
 function fitByFace(manual){
   if(!S.face||!S.img){ if(manual) toast('Лицо ещё не найдено — секунду'); return; }
   const f=S.face, r=aspect(), c=coverRect();
-  const headPx=f.h*1.35*S.sh;              // лицо + запас на причёску
-  let Ws=(headPx/0.75)*r;                  // видимая ширина в px оригинала
+  const headPx=f.h*1.35*S.sh;
+  let Ws=(headPx/(S.headTarget/100))*r;
   if(Ws>c.w){ if(manual) toast('Лицо крупнее кадра: отойди дальше и пересними'); return; }
   Ws=clamp(Ws, c.w/8, c.w);
   const Hs=Ws/r;
   const x=clamp(f.cx*S.sw-Ws/2, 0, Math.max(0,S.sw-Ws));
-  const y=clamp(f.eyeY*S.sh-0.42*Hs, 0, Math.max(0,S.sh-Hs)); // глаза на 42 % высоты
+  const y=clamp(f.eyeY*S.sh-0.42*Hs, 0, Math.max(0,S.sh-Hs));
   setView({w:Ws,h:Hs,x,y});
   faceHint(); updatePreview();
-  if(manual) toast('Подогнано: голова ≈75 % кадра, глаза на линии');
+  if(manual) toast('Подогнано: голова ≈'+S.headTarget+' % кадра, глаза на линии');
 }
 function faceHint(){
-  const el=$('#faceHint');
-  if(!S.img||!S.view){ el.textContent=''; return; }
+  const el=$('#faceHint'), bar=$('#barHead');
+  if(!S.img||!S.view){ el.textContent=''; bar.textContent='Голова —'; bar.style.color=''; return; }
   if(!S.face){
     el.style.color='';
     el.textContent=(fdState==='ready')?'Ищу лицо…':(fdState==='error')?'':'Автоподгонка: грузится модель лица…';
+    bar.textContent='Голова —'; bar.style.color='';
     return;
   }
-  const pct=Math.round(S.face.h*1.35*S.sh/S.view.h*100); // голова / видимая высота кадра
+  const pct=Math.round(S.face.h*1.35*S.sh/S.view.h*100);
   const ok=pct>=70&&pct<=80;
   el.style.color=ok?'#2dd4a7':'';
   el.textContent='Голова: '+pct+' % кадра (норма 70–80). '
     +(ok?'✓ Вот теперь похоже на паспорт!':(pct<70?'Мала — приблизь или жми 🎯.':'Велика — отодвинь или жми 🎯.'));
+  bar.textContent='Голова '+pct+'%';
+  bar.style.color=ok?'#2dd4a7':'#ffcd50';
 }
 
 /* ============ свет/цвет ============ */
 ['b','c','s'].forEach(k=>{
   const el=$('#fx'+k);
-  el.oninput=()=>{ S.fx[k]=+el.value; $('#fxv'+k).textContent=el.value+'%'; applyFx(); };
+  el.oninput=()=>{ S.fx[k]=+el.value; $('#fxv'+k).textContent=el.value+'%'; updatePreview(); };
 });
-$('#fxg').onchange=e=>{ S.fx.g=e.target.checked; applyFx(); };
+$('#fxg').onchange=e=>{ S.fx.g=e.target.checked; updatePreview(); };
 const fxStr=()=>'brightness('+(S.fx.b/100)+') contrast('+(S.fx.c/100)+') saturate('+(S.fx.g?0:S.fx.s/100)+')';
-function applyFx(){ photo.style.filter=fxStr(); updatePreview(); }
 
 /* ============ dpi / тип / бумага ============ */
 function chipSync(sel,val){ document.querySelectorAll(sel+' .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===String(val))); }
@@ -637,9 +734,7 @@ document.querySelectorAll('#paperChips .chip').forEach(b=>b.onclick=()=>{ S.pape
   document.querySelectorAll('#paperChips .chip').forEach(x=>x.classList.toggle('on',x===b)); updateSheetInfo(); });
 $('#copies').oninput=e=>{ S.copies=clamp(+e.target.value||1,1,99); };
 
-/* ============ рендер одного фото ============
-   v5: берём прямоугольник ОРИГИНАЛА напрямую. Никаких CSS-пикселей —
-   поэтому ни resize, ни адресная строка, ни поворот экрана не влияют на файл. */
+/* ============ рендер одного фото: прямоугольник ОРИГИНАЛА → файл ============ */
 function renderOne(dpi){
   dpi=dpi||S.dpi;
   const W=mm2px(S.fmt.w,dpi), H=mm2px(S.fmt.h,dpi);
@@ -657,7 +752,7 @@ function renderOne(dpi){
   if(S.corner!=='none') cutCorner(x,W,H,mm2px(S.cornerMm,dpi),S.corner,dpi);
   return c;
 }
-function fxFallback(x,W,H){ // если браузер не знает ctx.filter — считаем руками, мы не гордые
+function fxFallback(x,W,H){
   const f=S.fx; if(f.b===100&&f.c===100&&f.s===100&&!f.g) return;
   const d=x.getImageData(0,0,W,H), p=d.data, B=f.b/100, C=f.c/100, Sat=f.g?0:f.s/100;
   for(let i=0;i<p.length;i+=4){
@@ -668,7 +763,7 @@ function fxFallback(x,W,H){ // если браузер не знает ctx.filte
   }
   x.putImageData(d,0,0);
 }
-function cutCorner(x,W,H,cpx,side,dpi){ // тот самый уголок
+function cutCorner(x,W,H,cpx,side,dpi){
   cpx=clamp(cpx,1,Math.min(W,H)*.6);
   x.save(); x.beginPath();
   if(side==='left'){ x.moveTo(0,H-cpx); x.lineTo(0,H); x.lineTo(cpx,H); }
@@ -685,8 +780,28 @@ function cutCorner(x,W,H,cpx,side,dpi){ // тот самый уголок
   x.restore();
 }
 
+/* ============ окно редактора = живой рендер файла ============ */
+let vpRaf=0;
+function scheduleRender(){ cancelAnimationFrame(vpRaf); vpRaf=requestAnimationFrame(renderViewport); }
+function renderViewport(){
+  if(!S.img||!S.view) return;
+  const dpi=vp.clientWidth/S.fmt.w*25.4;
+  const c=renderOne(dpi);
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const cw=Math.max(2,Math.round(vp.clientWidth*dpr)), ch=Math.max(2,Math.round(vp.clientHeight*dpr));
+  if(vpCanvas.width!==cw||vpCanvas.height!==ch){ vpCanvas.width=cw; vpCanvas.height=ch; }
+  const x=vpCanvas.getContext('2d');
+  if(S.transp){ // шахматка = «здесь прозрачно», честно и наглядно
+    const s=Math.max(6,Math.round(cw/24));
+    for(let j=0;j<ch;j+=s) for(let i=0;i<cw;i+=s){
+      x.fillStyle=((i/s+j/s)&1)?'#1a2233':'#141b2a'; x.fillRect(i,j,s,s);
+    }
+  }
+  x.drawImage(c,0,0,cw,ch);
+}
+
 /* ============ лист для печати ============ */
-function bestLayout(pw,ph,fw,fh,gap){ // пробуем прямо и повёрнуто, выбираем где больше влезет
+function bestLayout(pw,ph,fw,fh,gap){
   let best={n:0,cols:0,rows:0,rot:false};
   [false,true].forEach(rot=>{
     const w=rot?fh:fw, h=rot?fw:fh;
@@ -722,7 +837,7 @@ function renderSheet(){
     else x.drawImage(one,px,py,fw,fh);
     x.restore();
     x.strokeStyle='rgba(150,160,178,.9)'; x.lineWidth=Math.max(1,Math.round(mm*.12));
-    x.setLineDash([mm*1.6,mm*1.6]); x.strokeRect(px,py,fw,fh); x.setLineDash([]); // линии реза
+    x.setLineDash([mm*1.6,mm*1.6]); x.strokeRect(px,py,fw,fh); x.setLineDash([]);
   }
   return {canvas:c,dpi};
 }
@@ -730,6 +845,7 @@ function renderSheet(){
 /* ============ превью и подписи ============ */
 let raf=0;
 function updatePreview(){
+  scheduleRender();
   cancelAnimationFrame(raf);
   raf=requestAnimationFrame(()=>{
     const c=renderOne(), t=$('#prev'), mx=132;
@@ -740,7 +856,9 @@ function updatePreview(){
   });
 }
 function updateGeo(){
-  $('#geoHint').textContent='Кадр '+S.fmt.w+'×'+S.fmt.h+' мм = '+mm2px(S.fmt.w,S.dpi)+'×'+mm2px(S.fmt.h,S.dpi)
+  const r=aspect();
+  $('#geoHint').textContent='Окно '+(r<1?'вертикальное':(r>1?'горизонтальное':'квадратное'))+' — как документ. Кадр '
+    +S.fmt.w+'×'+S.fmt.h+' мм = '+mm2px(S.fmt.w,S.dpi)+'×'+mm2px(S.fmt.h,S.dpi)
     +' px при '+S.dpi+' dpi. Голова: '+Math.round(S.fmt.h*.7)+'–'+Math.round(S.fmt.h*.8)+' мм высоты.';
   $('#fmtHint').textContent='Где нужно: '+S.fmt.note+'.';
 }
@@ -760,7 +878,7 @@ function pngDpi(buf,dpi){
   const src=new Uint8Array(buf), dv=new DataView(src.buffer,src.byteOffset,src.byteLength);
   const ppm=Math.round(dpi/0.0254);
   const d=new Uint8Array(9), dd=new DataView(d.buffer);
-  dd.setUint32(0,ppm); dd.setUint32(4,ppm); d[8]=1; // единица = метры
+  dd.setUint32(0,ppm); dd.setUint32(4,ppm); d[8]=1;
   const phys=pngChunk('pHYs',d), parts=[src.subarray(0,8)];
   let off=8, ins=false;
   while(off+8<=src.length){
@@ -786,7 +904,7 @@ function jpegDpi(buf,dpi){
     if(mk===0xDA) break;
     off+=2+len;
   }
-  const hi=dpi>>8, lo=dpi&255; // нет JFIF-шапки — вставим свою, мы умеем
+  const hi=dpi>>8, lo=dpi&255;
   const app0=new Uint8Array([0xFF,0xE0,0x00,0x10,0x4A,0x46,0x49,0x46,0x00,0x01,0x01,0x01,hi,lo,hi,lo,0,0]);
   const out=new Uint8Array(src.length+app0.length);
   out.set(src.subarray(0,2),0); out.set(app0,2); out.set(src.subarray(2),2+app0.length);
@@ -808,29 +926,33 @@ function saveBlob(blob,name){
 const baseName=()=>{
   const c=S.corner==='none'?'':(S.corner==='left'?'_ugolok-lev':'_ugolok-prav');
   const b=S.bgMode==='none'?'':(S.bgMode==='custom'?'_fon-custom':'_fon-'+(S.bgMode==='#ffffff'?'belyy':'seryy'));
-  return 'foto_'+S.fmt.w+'x'+S.fmt.h+'mm_'+S.dpi+'dpi'+b+c; // имя само говорит, что внутри
+  return 'foto_'+S.fmt.w+'x'+S.fmt.h+'mm_'+S.dpi+'dpi'+b+c;
 };
-$('#btnSave').onclick=async()=>{
+async function saveSingle(){
   if(!S.img) return toast('Сначала загрузите фото');
   const withBg=(S.bgMode!=='none'&&S.person);
   if(S.bgMode!=='none'&&!S.person&&S.segState==='loading')
     return toast('Секунду: нейросеть доотделяет фон…');
   if(S.bgMode!=='none'&&!S.person)
-    toast('Нейросети фона нет — сохраню с родным фоном, проверь сеть');
+    toast('Нейросети фона нет — сохраню с родным фоном');
   const type=(S.transp||withBg)?'image/png':(S.type==='png'?'image/png':'image/jpeg');
   const c=renderOne();
   const blob=await toBlobDpi(c,type,S.dpi);
   const name=baseName()+(type==='image/png'?'.png':'.jpg');
   saveBlob(blob,name);
   toast('Сохранено: '+name+' ('+c.width+'×'+c.height+' px)');
-};
-$('#btnSheet').onclick=async()=>{
+}
+async function saveSheet(){
   if(!S.img) return toast('Сначала загрузите фото');
   const r=renderSheet();
   const blob=await toBlobDpi(r.canvas,'image/jpeg',r.dpi);
   const name='list_'+S.paper.label.replace('×','x')+'_'+S.fmt.w+'x'+S.fmt.h+'.jpg';
   saveBlob(blob,name); toast('Лист сохранён: '+name);
-};
+}
+$('#btnSave').onclick=saveSingle;
+$('#btnSaveBar').onclick=saveSingle;
+$('#btnSheet').onclick=saveSheet;
+$('#btnSheetBar').onclick=saveSheet;
 $('#btnPrint').onclick=()=>{
   if(!S.img) return toast('Сначала загрузите фото');
   const r=renderSheet();
@@ -842,15 +964,15 @@ $('#btnPrint').onclick=()=>{
   setTimeout(()=>window.print(),200);
 };
 
-/* ============ поворот экрана / адресная строка: только проекция, кадр не трогаем ============ */
+/* ============ resize / адресная строка: только проекция ============ */
 let rzT;
 window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
-  setVpSize(false);                 // v5: view в px оригинала — пересчитывать нечего
+  setVpSize(false);
   if(!camOverlay.hidden) sizeCamVp();
   faceHint(); updatePreview();
 },200); });
 
-/* ============ чек-лист с памятью (галочки переживут перезагрузку) ============ */
+/* ============ чек-лист с памятью ============ */
 [...document.querySelectorAll('#checkList li')].forEach((li,i)=>{
   const cb=document.createElement('input'); cb.type='checkbox';
   cb.checked=localStorage.getItem('docchk'+i)==='1';
@@ -860,7 +982,7 @@ window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
 
 /* ============ старт ============ */
 buildFmt(); syncCorner(); chipSync('#dpiChips',S.dpi); chipSync('#typeChips',S.type);
-updateGeo(); updateSheetInfo(); setVpSize(true); updatePreview();
+updateGeo(); updateSheetInfo(); setVpSize(true); updatePreview(); faceHint();
 })();
 </script>
 </body>
