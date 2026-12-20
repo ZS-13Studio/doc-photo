@@ -7,6 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Фото на документы — с телефона</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ФотоДокументы">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--card:#161d2c;--card2:#1e2739;--txt:#e8edf7;--mut:#93a0b8;--acc:#4da3ff;--acc2:#2dd4a7;--warn:#ffcd50;--line:#26304a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -996,6 +1001,24 @@ window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
 buildGuides($('#guides')); buildGuides($('#camGuides'));
 buildFmt(); syncCorner(); chipSync('#dpiChips',S.dpi); chipSync('#typeChips',S.type);
 updateGeo(); updateSheetInfo(); setVpSize(true); updatePreview(); faceHint();
+})();
+/* ============ PWA: регистрация service worker + подсказка iOS ============ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+// подсказка для iOS (там нет автобаннера «Установить»)
+(function iosHint(){
+  const ua=navigator.userAgent;
+  const isIOS=/iPad|iPhone|iPod/.test(ua)&&!window.MSStream;
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(isIOS&&!standalone&&!localStorage.getItem('iosHintShown')){
+    setTimeout(()=>{
+      toast('На iPhone: кнопка «Поделиться» ↑ → «На экран Домой» — и приложение встанет как родное 📲');
+      localStorage.setItem('iosHintShown','1');
+    },4000);
+  }
 })();
 </script>
 </body>
