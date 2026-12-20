@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Фото на документы — с телефона</title>
+<style>
+:root{--card:#161d2c;--card2:#1e2739;--txt:#e8edf7;--mut:#93a0b8;--acc:#4da3ff;--acc2:#2dd4a7;--line:#26304a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:linear-gradient(180deg,#0c111d,#0f1420 30%);color:var(--txt);
+     font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:46px}
+header{max-width:720px;margin:0 auto;padding:14px 14px 4px}
+h1{font-size:19px;margin:0}
+.sub{color:var(--mut);font-size:12.5px;margin:2px 0 0}
+main{max-width:720px;margin:0 auto;padding:8px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.card h2{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:0 0 8px;font-weight:700}
+.hint{color:var(--mut);font-size:12px;margin:8px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.spread{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:8px;flex:1;min-width:180px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:7px 10px;
+      font-size:13px;cursor:pointer;text-align:left;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 5px rgba(0,0,0,.35)} /* плоско, но с 3D-душой */
+.chip b{font-weight:600}
+.chip small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}
+.chip.on{background:linear-gradient(180deg,#2f6fbd,#245a9f);border-color:var(--acc)}
+.chip.on small{color:#cfe3ff}
+.btn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;
+     font-size:13.5px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 5px rgba(0,0,0,.35)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#2f7fe0,#1f5fb0);border-color:var(--acc);color:#fff}
+.btn.mini{padding:6px 9px;font-size:12.5px}
+.btn.wide{flex:1}
+label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+input[type=number]{background:#0d1322;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 8px;width:86px;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=color]{width:52px;height:34px;border:1px solid var(--line);border-radius:8px;background:#0d1322;padding:2px}
+.cb{display:flex;gap:7px;align-items:center;font-size:13px}
+.cb input{accent-color:var(--acc2);width:17px;height:17px}
+#vpWrap{display:flex;justify-content:center;margin:10px 0}
+.viewport{position:relative;overflow:hidden;background:#0a0e17;border:1px solid var(--line);border-radius:8px;
+          touch-action:none;user-select:none}
+.viewport img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+.guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gd{stroke:rgba(110,215,255,.8);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:5 4}
+.go{stroke:rgba(70,240,180,.9);stroke-width:1.4;fill:rgba(70,240,180,.05);vector-effect:non-scaling-stroke}
+.gb{fill:rgba(255,205,80,.14)}
+.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;padding:12px}
+.thumb{display:flex;flex-direction:column;gap:4px;align-items:center}
+#prev{background:#fff;border-radius:6px;max-width:132px}
+#prevCap{font-size:10.5px;color:var(--mut);text-align:center}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:#1c2740;
+       border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;
+       pointer-events:none;transition:.25s;z-index:50;max-width:88vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+ul.check{margin:0;padding-left:4px;list-style:none;font-size:13px;color:#cfd8e8}
+ul.check li{margin:5px 0;display:flex;gap:8px;align-items:flex-start}
+ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
+#printRoot{display:none}
+@media print{body>*{display:none!important}#printRoot{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📸 Фото на документы — с телефона</h1>
+  <p class="sub">Миллиметры честные, dpi настоящий, фон белый, уголок — куда скажут.</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>1 · Формат</h2>
+    <div class="chips" id="fmtChips"></div>
+    <div class="row" id="customRow" hidden style="margin-top:8px">
+      <label class="fld">Ширина, мм<input type="number" id="cw" value="35" min="10" max="250" step="1" inputmode="decimal"></label>
+      <label class="fld">Высота, мм<input type="number" id="ch" value="45" min="10" max="350" step="1" inputmode="decimal"></label>
+    </div>
+    <p class="hint" id="fmtHint"></p>
+  </section>
+
+  <section class="card">
+    <h2>2 · Уголок</h2>
+    <div class="chips" id="cornerChips">
+      <button class="chip on" data-c="none"><b>Без уголка</b></button>
+      <button class="chip" data-c="left"><b>Левый нижний</b></button>
+      <button class="chip" data-c="right"><b>Правый нижний</b></button>
+    </div>
+    <div id="cornerOpts" hidden style="margin-top:8px">
+      <div class="row spread"><span style="font-size:13px">Размер среза</span><b id="cornerVal">5 мм</b></div>
+      <input type="range" id="cornerSize" min="3" max="20" step="0.5" value="5">
+      <div class="row" style="margin-top:6px"><label class="cb"><input type="checkbox" id="cutLine" checked> пунктир по срезу (удобнее резать)</label></div>
+      <div class="row"><label class="cb"><input type="checkbox" id="transp"> прозрачный срез (сохранится в PNG)</label></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Фото и кадрирование</h2>
+    <div class="row">
+      <button class="btn primary" id="btnCamFront">🤳 Селфи-камера</button>
+      <button class="btn" id="btnCamBack">📷 Основная</button>
+      <button class="btn" id="btnGallery">🖼 Галерея</button>
+    </div>
+    <div id="vpWrap">
+      <div class="viewport" id="vp">
+        <img id="photo" alt="" hidden>
+        <svg class="guides" id="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <rect class="gb" x="0" y="8"  width="100" height="8"></rect>   <!-- зона макушки -->
+          <rect class="gb" x="0" y="31" width="100" height="19"></rect>  <!-- зона глаз -->
+          <line class="gd" x1="50" y1="0" x2="50" y2="100"></line>
+          <ellipse class="go" cx="50" cy="48" rx="23" ry="38"></ellipse> <!-- эталон головы ~76% -->
+          <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>       <!-- линия плеч -->
+        </svg>
+        <div class="ph" id="ph">Сюда ляжет фото.<br>Палец — двигать, щипок — зум.</div>
+      </div>
+    </div>
+    <div class="row spread">
+      <label class="cb"><input type="checkbox" id="guidesOn" checked> направляющие</label>
+      <div class="row">
+        <button class="btn mini" id="rotL">⟲ 90°</button>
+        <button class="btn mini" id="rotR">⟳ 90°</button>
+        <button class="btn mini" id="reset">Сброс</button>
+      </div>
+    </div>
+    <p class="hint">Жёлтые полосы: верхняя — где быть макушке, нижняя — линия глаз. Овал — эталон головы, нижний пунктир — плечи.</p>
+    <p class="hint" id="geoHint"></p>
+  </section>
+
+  <section class="card">
+    <h2>4 · Фон (нейросеть)</h2>
+    <div class="chips" id="bgChips">
+      <button class="chip on" data-bg="none"><b>Родной</b><small>как сняли</small></button>
+      <button class="chip" data-bg="#ffffff"><b>Белый</b><small>по ГОСТу</small></button>
+      <button class="chip" data-bg="#f0f0f0"><b>Светло-серый</b><small>мягче к лицу</small></button>
+      <button class="chip" data-bg="custom"><b>Свой цвет</b><small>любой</small></button>
+    </div>
+    <div class="row" id="bgCustomRow" hidden style="margin-top:8px">
+      <label class="fld">Цвет фона<input type="color" id="bgColor" value="#e8e8e8"></label>
+    </div>
+    <div class="row spread" style="margin-top:8px"><span style="font-size:13px">Мягкость края</span><b id="featherVal">1,5 px</b></div>
+    <input type="range" id="feather" min="0" max="4" step="0.5" value="1.5">
+    <p class="hint" id="segStatus">Нейросеть отделения фона не загружена. Загрузится сама, как только выберешь фон не «родной». Один раз ~2 МБ, дальше браузер кэширует.</p>
+  </section>
+
+  <section class="card">
+    <h2>5 · Свет и цвет</h2>
+    <div class="row spread"><span style="font-size:13px">Яркость</span><b id="fxvb">100%</b></div>
+    <input type="range" id="fxb" min="60" max="160" value="100">
+    <div class="row spread"><span style="font-size:13px">Контраст</span><b id="fxvc">100%</b></div>
+    <input type="range" id="fxc" min="60" max="160" value="100">
+    <div class="row spread"><span style="font-size:13px">Насыщенность</span><b id="fxvs">100%</b></div>
+    <input type="range" id="fxs" min="0" max="160" value="100">
+    <div class="row" style="margin-top:6px"><label class="cb"><input type="checkbox" id="fxg"> ч/б (для архивных личных дел)</label></div>
+  </section>
+
+  <section class="card">
+    <h2>6 · Результат</h2>
+    <div class="row">
+      <div class="thumb"><canvas id="prev" width="90" height="116"></canvas><span id="prevCap"></span></div>
+      <div class="col">
+        <div class="chips" id="dpiChips">
+          <button class="chip on" data-v="300"><b>300 dpi</b><small>стандарт фотопечати</small></button>
+          <button class="chip" data-v="600"><b>600 dpi</b><small>для требовательных</small></button>
+        </div>
+        <div class="chips" id="typeChips">
+          <button class="chip on" data-v="jpeg"><b>JPEG</b><small>меньше весит</small></button>
+          <button class="chip" data-v="png"><b>PNG</b><small>без потерь</small></button>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn primary wide" id="btnSave">💾 Скачать фото</button></div>
+
+    <h2 style="margin-top:12px">Лист для печати</h2>
+    <div class="row">
+      <div class="chips" id="paperChips">
+        <button class="chip on" data-p="0"><b>10×15</b><small>фотобумага</small></button>
+        <button class="chip" data-p="1"><b>A4</b><small>210×297</small></button>
+      </div>
+      <label class="fld">Штук<input type="number" id="copies" min="1" value="6"></label>
+    </div>
+    <p class="hint" id="sheetInfo"></p>
+    <div class="row">
+      <button class="btn wide" id="btnSheet">💾 Скачать лист</button>
+      <button class="btn wide" id="btnPrint">🖨 Печать</button>
+    </div>
+    <p class="hint">Печать: масштаб 100 %, поля «нет». Иначе принтер схитрит и сожмёт миллиметры.</p>
+  </section>
+
+  <section class="card">
+    <h2>Чек-лист перед съёмкой</h2>
+    <ul class="check" id="checkList">
+      <li>Фон однотонный и светлый, без теней и предметов за спиной (или включи белый фон в разделе 4).</li>
+      <li>Одежда однотонная, НЕ форменная и НЕ камуфляж: инспектор не должен думать, что ты при исполнении.</li>
+      <li>Свет ровный: без бликов на лице и тени под подбородком. Окно — спереди, а не за спиной.</li>
+      <li>Голова прямо, плечи горизонтальны, взгляд в камеру.</li>
+      <li>Высота головы 70–80 % кадра (для 45 мм это 32–36 мм).</li>
+      <li>Рот закрыт, выражение лица «я спокоен как удав».</li>
+      <li>Очки без бликов и тонировки, глаза полностью видны. Бликует — поверни голову на 5–10°.</li>
+      <li>Волосы не закрывают овал лица.</li>
+      <li>Без фильтров и ретуши: паспортный контроль не оценит «красиво».</li>
+      <li>Фото свежее: не старше 6 месяцев.</li>
+    </ul>
+  </section>
+</main>
+
+<div id="printRoot"></div>
+<div id="toast"></div>
+<input type="file" id="fCamFront" accept="image/*" capture="user" hidden>
+<input type="file" id="fCamBack" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGal" accept="image/*" hidden>
+
+<script>
+(() => {
+'use strict';
+/* ============ утилиты ============ */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const mm2px = (mm,dpi) => Math.round(mm*dpi/25.4);   // вся магия начинается здесь
+
+/* ============ данные ============ */
+const FORMATS = [
+  {w:35,h:45,label:'35×45', note:'паспорт РФ · загран · Шенген · ВНЖ · РВП'},
+  {w:30,h:40,label:'30×40', note:'студенческий · пропуск · медкнижка · соцкарта · оружие'},
+  {w:40,h:60,label:'40×60', note:'личные дела · ведомственные удостоверения · военкомат'},
+  {w:50,h:50,label:'50×50', note:'часть виз (США формально 2″ ≈ 51 мм)'},
+  {w:51,h:51,label:'51×51', note:'виза США: 2×2 дюйма точно'},
+  {w:90,h:120,label:'90×120',note:'архивы · стенды · крупные анкеты'},
+  {w:35,h:45,label:'Свой',  note:'любой размер в мм', custom:true}
+];
+const PAPERS = [{w:100,h:150,label:'10×15'},{w:210,h:297,label:'A4'}];
+
+const S = { fmt:FORMATS[0], corner:'none', cornerMm:5, cutLine:true, transp:false,
+            dpi:300, type:'jpeg', q:.94, fx:{b:100,c:100,s:100,g:false},
+            paper:PAPERS[0], copies:0,
+            bgMode:'none', bg:'none', bgCustom:'#e8e8e8', feather:1.5,
+            mask:null, person:null, seg:null, segState:'idle', // idle|loading|ready|error
+            img:null, sw:0, sh:0, bw:0, bh:0, ox:0, oy:0, k:1, url:null };
+
+let toastT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ============ чипы форматов ============ */
+function buildFmt(){
+  const box=$('#fmtChips'); box.innerHTML='';
+  FORMATS.forEach(f=>{
+    const b=document.createElement('button');
+    b.className='chip'+(f===S.fmt?' on':'');
+    b.innerHTML='<b>'+f.label+'</b><small>'+f.note+'</small>';
+    b.onclick=()=>{ S.fmt=f; $('#customRow').hidden=!f.custom; buildFmt(); onFmt(); };
+    box.appendChild(b);
+  });
+}
+function onFmt(){ setVpSize(true); updateGeo(); updateSheetInfo(); updatePreview(); }
+$('#cw').oninput=$('#ch').oninput=()=>{
+  const f=FORMATS.find(x=>x.custom);
+  f.w=clamp(+$('#cw').value||35,10,250); f.h=clamp(+$('#ch').value||45,10,350); onFmt();
+};
+
+/* ============ уголок ============ */
+document.querySelectorAll('#cornerChips .chip').forEach(b=>{
+  b.onclick=()=>{ S.corner=b.dataset.c; syncCorner(); updatePreview(); };
+});
+function syncCorner(){
+  document.querySelectorAll('#cornerChips .chip').forEach(b=>b.classList.toggle('on',b.dataset.c===S.corner));
+  $('#cornerOpts').hidden = S.corner==='none';
+}
+$('#cornerSize').oninput=e=>{ S.cornerMm=+e.target.value;
+  $('#cornerVal').textContent=String(S.cornerMm).replace('.',',')+' мм'; updatePreview(); };
+$('#cutLine').onchange=e=>{ S.cutLine=e.target.checked; updatePreview(); };
+$('#transp').onchange =e=>{ S.transp =e.target.checked; updatePreview(); };
+
+/* ============ вьюпорт и жесты ============ */
+const vp=$('#vp'), photo=$('#photo');
+function setVpSize(refit){
+  const r=(S.fmt.w||35)/(S.fmt.h||45);
+  const maxW=$('#vpWrap').clientWidth||320, maxH=Math.min(window.innerHeight*.5,520);
+  let vw=maxW, vh=vw*r; if(vh>maxH){ vh=maxH; vw=vh/r; }
+  vp.style.width=Math.round(vw)+'px'; vp.style.height=Math.round(vh)+'px';
+  refit ? fitBase() : applyT();
+}
+function fitBase(){ // вписываем фото «cover» и центрируем
+  if(!S.img) return;
+  const vw=vp.clientWidth, vh=vp.clientHeight;
+  const b=Math.max(vw/S.sw, vh/S.sh);
+  S.bw=S.sw*b; S.bh=S.sh*b; S.k=1;
+  S.ox=(vw-S.bw)/2; S.oy=(vh-S.bh)/2; applyT();
+}
+function applyT(){ // не даём фото уползти за рамку — как коту за пределы коробки
+  S.k=clamp(S.k,1,8);
+  const vw=vp.clientWidth, vh=vp.clientHeight, w=S.bw*S.k, h=S.bh*S.k;
+  S.ox=clamp(S.ox,Math.min(0,vw-w),0); S.oy=clamp(S.oy,Math.min(0,vh-h),0);
+  photo.style.width=S.bw*S.k+'px';
+  photo.style.transform='translate('+S.ox+'px,'+S.oy+'px)';
+}
+const ptrs=new Map(); let pinch=null, last=null;
+const loc=e=>{ const r=vp.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
+vp.addEventListener('pointerdown',e=>{
+  if(!S.img) return;
+  vp.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,loc(e));
+  if(ptrs.size===2){ const p=[...ptrs.values()];
+    pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,k:S.k,ox:S.ox,oy:S.oy,
+           mx:(p[0].x+p[1].x)/2,my:(p[0].y+p[1].y)/2}; last=null;
+  } else last=loc(e);
+});
+vp.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)) return;
+  const p=loc(e); ptrs.set(e.pointerId,p);
+  if(pinch&&ptrs.size>=2){
+    const q=[...ptrs.values()], d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1;
+    const mx=(q[0].x+q[1].x)/2, my=(q[0].y+q[1].y)/2;
+    const nk=clamp(pinch.k*d/pinch.d,1,8);
+    const ux=(pinch.mx-pinch.ox)/pinch.k, uy=(pinch.my-pinch.oy)/pinch.k; // точка под пальцами не плывёт
+    S.k=nk; S.ox=mx-ux*nk; S.oy=my-uy*nk; applyT();
+  } else if(last){ S.ox+=p.x-last.x; S.oy+=p.y-last.y; last=p; applyT(); }
+});
+const endPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2)pinch=null; if(!ptrs.size){last=null;updatePreview();} };
+vp.addEventListener('pointerup',endPtr); vp.addEventListener('pointercancel',endPtr);
+vp.addEventListener('wheel',e=>{ // бонус для десктопа: колесо = зум
+  if(!S.img) return; e.preventDefault();
+  const p=loc(e), ux=(p.x-S.ox)/S.k, uy=(p.y-S.oy)/S.k;
+  S.k=clamp(S.k*(e.deltaY<0?1.12:.9),1,8);
+  S.ox=p.x-ux*S.k; S.oy=p.y-uy*S.k; applyT(); updatePreview();
+},{passive:false});
+
+/* ============ поворот и загрузка ============ */
+function rotCanvas(src,deg){ // поворот через канвас: качество оригинала не трогаем
+  const c=document.createElement('canvas');
+  if(Math.abs(deg)===90){ c.width=src.height; c.height=src.width; } else { c.width=src.width; c.height=src.height; }
+  const x=c.getContext('2d');
+  x.translate(c.width/2,c.height/2); x.rotate(deg*Math.PI/180);
+  x.drawImage(src,-src.width/2,-src.height/2);
+  return c;
+}
+function rotate(deg){
+  if(!S.img) return;
+  S.img=rotCanvas(S.img,deg); S.sw=S.img.width; S.sh=S.img.height;
+  if(S.mask) S.mask=rotCanvas(S.mask,deg);   // маска поворачивается вместе с хозяином
+  photo.src=S.img.toDataURL('image/jpeg',.95); // только для показа
+  buildPerson(); fitBase(); updatePreview();
+}
+$('#rotL').onclick=()=>rotate(-90);
+$('#rotR').onclick=()=>rotate(90);
+$('#reset').onclick=()=>{ fitBase(); updatePreview(); toast('Кадр сброшен'); };
+$('#guidesOn').onchange=e=>{ $('#guides').style.display=e.target.checked?'':'none'; };
+
+function loadFile(f){
+  if(!f) return;
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{ if(S.url)URL.revokeObjectURL(S.url); S.url=url;
+    S.img=im; S.sw=im.naturalWidth||im.width; S.sh=im.naturalHeight||im.height;
+    S.mask=null; S.person=null;                 // новое фото — новая маска
+    photo.src=url; photo.hidden=false; $('#ph').style.display='none';
+    setVpSize(true); updateGeo(); updatePreview();
+    if(S.bgMode!=='none') ensureSeg();          // фон уже выбран? отделяем сразу
+    toast('Фото на месте. Палец — двигать, щипок — зум.');
+  };
+  im.onerror=()=>toast('Не смог прочитать файл 😔');
+  im.src=url;
+}
+$('#btnCamFront').onclick=()=>$('#fCamFront').click();
+$('#btnCamBack').onclick =()=>$('#fCamBack').click();
+$('#btnGallery').onclick =()=>$('#fGal').click();
+['fCamFront','fCamBack','fGal'].forEach(id=>{
+  $('#'+id).onchange=e=>{ loadFile(e.target.files[0]); e.target.value=''; };
+});
+
+/* ============ фон: нейросеть MediaPipe Selfie Segmentation ============
+   Модель живёт в браузере: качается один раз (~2 МБ), дальше всё локально.
+   Никаких серверов, никаких «ваши селфи улетели в облако». */
+const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465629/';
+function segSetText(t){ $('#segStatus').textContent=t; }
+function loadScript(src){ return new Promise((res,rej)=>{
+  const s=document.createElement('script'); s.src=src; s.crossOrigin='anonymous';
+  s.onload=res; s.onerror=rej; document.head.appendChild(s);
+});}
+function ensureSeg(){
+  if(S.segState==='loading') return;
+  if(S.segState==='ready'&&S.seg){ runSeg(); return; }
+  if(!S.img){ segSetText('Сначала загрузи фото — потом буду отделять фон.'); return; }
+  S.segState='loading'; segSetText('Гружу нейросеть (~2 МБ, один раз за сеанс)…');
+  loadScript(SEG_CDN+'selfie_segmentation.js').then(()=>{
+    const seg=new SelfieSegmentation({locateFile:f=>SEG_CDN+f});
+    seg.setOptions({modelSelection:1});          // модель поточнее
+    seg.onResults(onSegResults);
+    S.seg=seg; S.segState='ready';
+    runSeg();
+  }).catch(()=>{
+    S.segState='error';
+    segSetText('Нейросети нет сети 😔 Фон останется родным. Само приложение работает офлайн.');
+    toast('Нейросеть не загрузилась: нет сети');
+  });
+}
+function runSeg(){
+  if(!S.seg||!S.img) return;
+  segSetText('Нейросеть смотрит на фото…');
+  const maxD=768, sc=Math.min(1,maxD/Math.max(S.sw,S.sh)); // кормим уменьшенную копию: быстрее и сытее
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(S.sw*sc)); c.height=Math.max(1,Math.round(S.sh*sc));
+  c.getContext('2d').drawImage(S.img,0,0,c.width,c.height);
+  S.seg.send({image:c}).catch(()=>{ S.segState='error'; segSetText('Нейросеть отказалась смотреть на фото 😔'); });
+}
+function onSegResults(res){
+  const m=res.segmentationMask; if(!m) return;
+  const mc=document.createElement('canvas'); mc.width=S.sw; mc.height=S.sh;
+  mc.getContext('2d').drawImage(m,0,0,S.sw,S.sh); // растягиваем маску до оригинала
+  S.mask=mc; S.segState='ready';
+  segSetText('Фон отделён ✓ Теперь тебя можно поставить хоть на белый, хоть на Луну.');
+  buildPerson(); updatePreview(); toast('Фон отделён ✓');
+}
+function buildPerson(){ // слой «человек без фона»: фото, обрезанное маской
+  if(!S.mask||!S.img){ S.person=null; return; }
+  const c=document.createElement('canvas'); c.width=S.sw; c.height=S.sh;
+  const x=c.getContext('2d');
+  x.drawImage(S.img,0,0);
+  x.globalCompositeOperation='destination-in';
+  if(S.feather>0 && ('filter' in x)){
+    x.filter='blur('+(S.feather*Math.max(S.sw,S.sh)/1000)+'px)'; // мягкий край, без «ножниц парикмахера»
+  }
+  x.drawImage(S.mask,0,0);
+  x.filter='none'; x.globalCompositeOperation='source-over';
+  S.person=c;
+}
+document.querySelectorAll('#bgChips .chip').forEach(b=>{
+  b.onclick=()=>{
+    const v=b.dataset.bg;
+    S.bgMode=v; S.bg=(v==='custom')?S.bgCustom:v;
+    document.querySelectorAll('#bgChips .chip').forEach(x=>x.classList.toggle('on',x===b));
+    $('#bgCustomRow').hidden = v!=='custom';
+    if(v!=='none') ensureSeg();
+    updatePreview();
+  };
+});
+$('#bgColor').oninput=e=>{ S.bgCustom=e.target.value; if(S.bgMode==='custom'){ S.bg=e.target.value; updatePreview(); } };
+$('#feather').oninput=e=>{ S.feather=+e.target.value;
+  $('#featherVal').textContent=String(S.feather).replace('.',',')+' px';
+  buildPerson(); updatePreview(); };
+
+/* ============ свет/цвет ============ */
+['b','c','s'].forEach(k=>{
+  const el=$('#fx'+k);
+  el.oninput=()=>{ S.fx[k]=+el.value; $('#fxv'+k).textContent=el.value+'%'; applyFx(); };
+});
+$('#fxg').onchange=e=>{ S.fx.g=e.target.checked; applyFx(); };
+const fxStr=()=>'brightness('+(S.fx.b/100)+') contrast('+(S.fx.c/100)+') saturate('+(S.fx.g?0:S.fx.s/100)+')';
+function applyFx(){ photo.style.filter=fxStr(); updatePreview(); }
+
+/* ============ dpi / тип / бумага ============ */
+function chipSync(sel,val){ document.querySelectorAll(sel+' .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===String(val))); }
+document.querySelectorAll('#dpiChips .chip').forEach(b=>b.onclick=()=>{ S.dpi=+b.dataset.v; chipSync('#dpiChips',S.dpi); updateGeo(); updateSheetInfo(); updatePreview(); });
+document.querySelectorAll('#typeChips .chip').forEach(b=>b.onclick=()=>{ S.type=b.dataset.v; chipSync('#typeChips',S.type); });
+document.querySelectorAll('#paperChips .chip').forEach(b=>b.onclick=()=>{ S.paper=PAPERS[+b.dataset.p];
+  document.querySelectorAll('#paperChips .chip').forEach(x=>x.classList.toggle('on',x===b)); updateSheetInfo(); });
+$('#copies').oninput=e=>{ S.copies=clamp(+e.target.value||1,1,99); };
+
+/* ============ рендер одного фото ============ */
+function renderOne(dpi){
+  dpi=dpi||S.dpi;
+  const W=mm2px(S.fmt.w,dpi), H=mm2px(S.fmt.h,dpi);
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
+  if(!S.transp){ x.fillStyle=(S.bg!=='none')?S.bg:'#fff'; x.fillRect(0,0,W,H); } // подложка: белый/серой/свой
+  if(S.bg!=='none' && S.person){
+    const sc=W/(vp.clientWidth||1);
+    const hasF=('filter' in x);
+    if(hasF) x.filter=fxStr();
+    x.drawImage(S.person,S.ox*sc,S.oy*sc,S.bw*S.k*sc,S.bh*S.k*sc); // человек поверх нового фона
+    if(hasF) x.filter='none'; else fxFallback(x,W,H);
+  } else if(S.img){
+    const sc=W/(vp.clientWidth||1);
+    const hasF=('filter' in x);
+    if(hasF) x.filter=fxStr();
+    x.drawImage(S.img,S.ox*sc,S.oy*sc,S.bw*S.k*sc,S.bh*S.k*sc);
+    if(hasF) x.filter='none'; else fxFallback(x,W,H);
+  }
+  if(S.corner!=='none') cutCorner(x,W,H,mm2px(S.cornerMm,dpi),S.corner,dpi);
+  return c;
+}
+function fxFallback(x,W,H){ // если браузер не знает ctx.filter — считаем руками, мы не гордые
+  const f=S.fx; if(f.b===100&&f.c===100&&f.s===100&&!f.g) return;
+  const d=x.getImageData(0,0,W,H), p=d.data, B=f.b/100, C=f.c/100, Sat=f.g?0:f.s/100;
+  for(let i=0;i<p.length;i+=4){
+    let r=p[i]*B,g=p[i+1]*B,b=p[i+2]*B;
+    r=(r-127.5)*C+127.5; g=(g-127.5)*C+127.5; b=(b-127.5)*C+127.5;
+    const l=.2126*r+.7152*g+.0722*b;
+    p[i]=clamp(l+(r-l)*Sat,0,255); p[i+1]=clamp(l+(g-l)*Sat,0,255); p[i+2]=clamp(l+(b-l)*Sat,0,255);
+  }
+  x.putImageData(d,0,0);
+}
+function cutCorner(x,W,H,cpx,side,dpi){ // тот самый уголок
+  cpx=clamp(cpx,1,Math.min(W,H)*.6);
+  x.save(); x.beginPath();
+  if(side==='left'){ x.moveTo(0,H-cpx); x.lineTo(0,H); x.lineTo(cpx,H); }
+  else             { x.moveTo(W-cpx,H); x.lineTo(W,H); x.lineTo(W,H-cpx); }
+  x.closePath();
+  if(S.transp){ x.globalCompositeOperation='destination-out'; x.fillStyle='#000'; x.fill(); x.globalCompositeOperation='source-over'; }
+  else { x.fillStyle='#fff'; x.fill(); }
+  if(S.cutLine){
+    x.beginPath();
+    if(side==='left'){ x.moveTo(0,H-cpx); x.lineTo(cpx,H); } else { x.moveTo(W-cpx,H); x.lineTo(W,H-cpx); }
+    x.strokeStyle='rgba(125,135,155,.9)'; x.lineWidth=Math.max(1,Math.round(dpi/300));
+    x.setLineDash([mm2px(1.2,dpi),mm2px(1.2,dpi)]); x.stroke(); x.setLineDash([]);
+  }
+  x.restore();
+}
+
+/* ============ лист для печати ============ */
+function bestLayout(pw,ph,fw,fh,gap){ // пробуем прямо и повёрнуто, выбираем где больше влезет
+  let best={n:0,cols:0,rows:0,rot:false};
+  [false,true].forEach(rot=>{
+    const w=rot?fh:fw, h=rot?fw:fh;
+    const cols=Math.floor((pw+gap)/(w+gap)), rows=Math.floor((ph+gap)/(h+gap));
+    if(cols>0&&rows>0&&cols*rows>best.n) best={n:cols*rows,cols,rows,rot};
+  });
+  return best;
+}
+function updateSheetInfo(){
+  const L=bestLayout(S.paper.w-8,S.paper.h-8,S.fmt.w,S.fmt.h,1.5);
+  $('#sheetInfo').textContent='На '+S.paper.label+' помещается '+L.n+' шт ('+L.cols+'×'+L.rows+(L.rot?', повёрнуто':'')+')';
+  const ci=$('#copies'); ci.max=L.n;
+  if(!S.copies||S.copies>L.n){ S.copies=L.n; ci.value=L.n; }
+}
+function renderSheet(){
+  const p=S.paper, gap=1.5, m=4;
+  let dpi=S.dpi;
+  if(mm2px(p.w,dpi)*mm2px(p.h,dpi)>40e6){ dpi=300; toast('Для 600 dpi лист слишком огромен — сделал 300'); }
+  const L=bestLayout(p.w-2*m,p.h-2*m,S.fmt.w,S.fmt.h,gap);
+  const W=mm2px(p.w,dpi), H=mm2px(p.h,dpi);
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+  if(!S.img||!L.n) return {canvas:c,dpi};
+  const one=renderOne(dpi), mm=dpi/25.4, g=gap*mm;
+  const fw=(L.rot?S.fmt.h:S.fmt.w)*mm, fh=(L.rot?S.fmt.w:S.fmt.h)*mm;
+  const bw=L.cols*fw+(L.cols-1)*g, bh=L.rows*fh+(L.rows-1)*g;
+  const x0=(W-bw)/2, y0=(H-bh)/2, n=clamp(S.copies||L.n,1,L.n);
+  for(let i=0;i<n;i++){
+    const col=i%L.cols, row=(i/L.cols)|0;
+    const px=x0+col*(fw+g), py=y0+row*(fh+g);
+    x.save();
+    if(L.rot){ x.translate(px+fw/2,py+fh/2); x.rotate(Math.PI/2); x.drawImage(one,-one.width/2,-one.height/2); }
+    else x.drawImage(one,px,py,fw,fh);
+    x.restore();
+    x.strokeStyle='rgba(150,160,178,.9)'; x.lineWidth=Math.max(1,Math.round(mm*.12));
+    x.setLineDash([mm*1.6,mm*1.6]); x.strokeRect(px,py,fw,fh); x.setLineDash([]); // линии реза
+  }
+  return {canvas:c,dpi};
+}
+
+/* ============ превью и подписи ============ */
+let raf=0;
+function updatePreview(){
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>{
+    const c=renderOne(), t=$('#prev'), mx=132;
+    const sc=Math.min(mx/c.width,mx/c.height,1);
+    t.width=Math.max(2,Math.round(c.width*sc)); t.height=Math.max(2,Math.round(c.height*sc));
+    t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+    $('#prevCap').textContent=S.fmt.w+'×'+S.fmt.h+' мм · '+c.width+'×'+c.height+' px';
+  });
+}
+function updateGeo(){
+  $('#geoHint').textContent='Кадр '+S.fmt.w+'×'+S.fmt.h+' мм = '+mm2px(S.fmt.w,S.dpi)+'×'+mm2px(S.fmt.h,S.dpi)
+    +' px при '+S.dpi+' dpi. Голова: '+Math.round(S.fmt.h*.7)+'–'+Math.round(S.fmt.h*.8)+' мм высоты.';
+  $('#fmtHint').textContent='Где нужно: '+S.fmt.note+'.';
+}
+
+/* ============ DPI внутри файла: PNG pHYs и JPEG JFIF ============ */
+const CRC=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c;}return t;})();
+function crc32(u){let c=-1;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^-1)>>>0;}
+function pngChunk(type,data){
+  const out=new Uint8Array(12+data.length), dv=new DataView(out.buffer);
+  dv.setUint32(0,data.length);
+  for(let i=0;i<4;i++) out[4+i]=type.charCodeAt(i);
+  out.set(data,8);
+  dv.setUint32(8+data.length,crc32(out.subarray(4,8+data.length)));
+  return out;
+}
+function pngDpi(buf,dpi){
+  const src=new Uint8Array(buf), dv=new DataView(src.buffer,src.byteOffset,src.byteLength);
+  const ppm=Math.round(dpi/0.0254);
+  const d=new Uint8Array(9), dd=new DataView(d.buffer);
+  dd.setUint32(0,ppm); dd.setUint32(4,ppm); d[8]=1; // единица = метры
+  const phys=pngChunk('pHYs',d), parts=[src.subarray(0,8)];
+  let off=8, ins=false;
+  while(off+8<=src.length){
+    const len=dv.getUint32(off), tot=12+len;
+    const tp=String.fromCharCode(src[off+4],src[off+5],src[off+6],src[off+7]);
+    if(tp!=='pHYs'){ parts.push(src.subarray(off,off+tot)); if(tp==='IHDR'&&!ins){ parts.push(phys); ins=true; } }
+    off+=tot; if(tp==='IEND') break;
+  }
+  let n=0; parts.forEach(p=>n+=p.length);
+  const out=new Uint8Array(n); let o=0; parts.forEach(p=>{ out.set(p,o); o+=p.length; });
+  return out;
+}
+function jpegDpi(buf,dpi){
+  const src=new Uint8Array(buf);
+  if(src[0]!==0xFF||src[1]!==0xD8) return src;
+  let off=2;
+  while(off+4<=src.length&&src[off]===0xFF){
+    const mk=src[off+1], len=(src[off+2]<<8)|src[off+3];
+    if(mk===0xE0&&src[off+4]===0x4A&&src[off+5]===0x46&&src[off+6]===0x49&&src[off+7]===0x46){
+      const p=off+11; src[p]=1; src[p+1]=dpi>>8; src[p+2]=dpi&255; src[p+3]=dpi>>8; src[p+4]=dpi&255;
+      return src;
+    }
+    if(mk===0xDA) break;
+    off+=2+len;
+  }
+  const hi=dpi>>8, lo=dpi&255; // нет JFIF-шапки — вставим свою, мы умеем
+  const app0=new Uint8Array([0xFF,0xE0,0x00,0x10,0x4A,0x46,0x49,0x46,0x00,0x01,0x01,0x01,hi,lo,hi,lo,0,0]);
+  const out=new Uint8Array(src.length+app0.length);
+  out.set(src.subarray(0,2),0); out.set(app0,2); out.set(src.subarray(2),2+app0.length);
+  return out;
+}
+
+/* ============ сохранение и печать ============ */
+function toBlob(c,type,q){ return new Promise(r=>c.toBlob(r,type,q)); }
+async function toBlobDpi(c,type,dpi){
+  const blob=await toBlob(c,type,type==='image/jpeg'?S.q:undefined);
+  const buf=await blob.arrayBuffer();
+  return new Blob([type==='image/png'?pngDpi(buf,dpi):jpegDpi(buf,dpi)],{type});
+}
+function saveBlob(blob,name){
+  const a=document.createElement('a'), u=URL.createObjectURL(blob);
+  a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+const baseName=()=>{
+  const c=S.corner==='none'?'':(S.corner==='left'?'_ugolok-lev':'_ugolok-prav');
+  const b=S.bgMode==='none'?'':(S.bgMode==='custom'?'_fon-custom':'_fon-'+(S.bgMode==='#ffffff'?'belyy':'seryy'));
+  return 'foto_'+S.fmt.w+'x'+S.fmt.h+'mm_'+S.dpi+'dpi'+b+c; // имя само говорит, что внутри
+};
+$('#btnSave').onclick=async()=>{
+  if(!S.img) return toast('Сначала загрузите фото');
+  const type=(S.transp||S.bgMode!=='none')?'image/png':(S.type==='png'?'image/png':'image/jpeg');
+  if(S.bgMode!=='none'&&!S.person) return toast('Нейросеть ещё не отделила фон, подожди секунду');
+  const blob=await toBlobDpi(renderOne(),type,S.dpi);
+  const name=baseName()+(type==='image/png'?'.png':'.jpg');
+  saveBlob(blob,name); toast('Сохранено: '+name);
+};
+$('#btnSheet').onclick=async()=>{
+  if(!S.img) return toast('Сначала загрузите фото');
+  const r=renderSheet();
+  const blob=await toBlobDpi(r.canvas,'image/jpeg',r.dpi);
+  const name='list_'+S.paper.label.replace('×','x')+'_'+S.fmt.w+'x'+S.fmt.h+'.jpg';
+  saveBlob(blob,name); toast('Лист сохранён: '+name);
+};
+$('#btnPrint').onclick=()=>{
+  if(!S.img) return toast('Сначала загрузите фото');
+  const r=renderSheet();
+  $('#printRoot').innerHTML='<img src="'+r.canvas.toDataURL('image/jpeg',.95)
+    +'" style="width:'+S.paper.w+'mm;height:'+S.paper.h+'mm;display:block">';
+  let st=$('#pageStyle');
+  if(!st){ st=document.createElement('style'); st.id='pageStyle'; st=document.head.appendChild(st); }
+  st.textContent='@page{size:'+S.paper.w+'mm '+S.paper.h+'mm;margin:0}';
+  setTimeout(()=>window.print(),200);
+};
+
+/* ============ поворот экрана: кадр не сбрасываем, а пересчитываем ============ */
+let rzT;
+window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
+  const ow=vp.clientWidth, oh=vp.clientHeight;
+  setVpSize(false);
+  if(S.img&&ow){ const s=((vp.clientWidth/ow)+(vp.clientHeight/oh))/2;
+    S.bw*=s; S.bh*=s; S.ox*=s; S.oy*=s; applyT(); updatePreview(); }
+},200); });
+
+/* ============ чек-лист с памятью (галочки переживут перезагрузку) ============ */
+[...document.querySelectorAll('#checkList li')].forEach((li,i)=>{
+  const cb=document.createElement('input'); cb.type='checkbox';
+  cb.checked=localStorage.getItem('docchk'+i)==='1';
+  cb.onchange=()=>localStorage.setItem('docchk'+i,cb.checked?'1':'0');
+  li.prepend(cb);
+});
+
+/* ============ старт ============ */
+buildFmt(); syncCorner(); chipSync('#dpiChips',S.dpi); chipSync('#typeChips',S.type);
+updateGeo(); updateSheetInfo(); setVpSize(true); updatePreview();
+})();
+</script>
+</body>
+</html>
