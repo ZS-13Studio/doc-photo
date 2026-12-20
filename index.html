@@ -47,6 +47,8 @@ input[type=color]{width:52px;height:34px;border:1px solid var(--line);border-rad
 .viewport{position:relative;overflow:hidden;background:#0a0e17;border:1px solid var(--line);border-radius:8px;
           touch-action:none;user-select:none}
 .viewport img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+#camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camVideo.mir{transform:scaleX(-1)} /* селфи зеркалим для удобства, снимок потом раззеркалим */
 .guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gd{stroke:rgba(110,215,255,.8);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:5 4}
 .go{stroke:rgba(70,240,180,.9);stroke-width:1.4;fill:rgba(70,240,180,.05);vector-effect:non-scaling-stroke}
@@ -55,9 +57,12 @@ input[type=color]{width:52px;height:34px;border:1px solid var(--line);border-rad
 .thumb{display:flex;flex-direction:column;gap:4px;align-items:center}
 #prev{background:#fff;border-radius:6px;max-width:132px}
 #prevCap{font-size:10.5px;color:var(--mut);text-align:center}
+#camOverlay{position:fixed;inset:0;background:rgba(5,8,14,.94);z-index:60;display:flex;align-items:center;justify-content:center;padding:14px}
+#camOverlay[hidden]{display:none}
+.camBox{width:100%;max-width:420px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:#1c2740;
        border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;
-       pointer-events:none;transition:.25s;z-index:50;max-width:88vw}
+       pointer-events:none;transition:.25s;z-index:70;max-width:88vw}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 ul.check{margin:0;padding-left:4px;list-style:none;font-size:13px;color:#cfd8e8}
 ul.check li{margin:5px 0;display:flex;gap:8px;align-items:flex-start}
@@ -69,7 +74,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
 <body>
 <header>
   <h1>📸 Фото на документы — с телефона</h1>
-  <p class="sub">Миллиметры честные, dpi настоящий, фон белый, уголок — куда скажут.</p>
+  <p class="sub">Миллиметры честные, dpi настоящий, фон белый, голова по ГОСТу.</p>
 </header>
 <main>
 
@@ -101,10 +106,11 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
   <section class="card">
     <h2>3 · Фото и кадрирование</h2>
     <div class="row">
-      <button class="btn primary" id="btnCamFront">🤳 Селфи-камера</button>
-      <button class="btn" id="btnCamBack">📷 Основная</button>
+      <button class="btn primary" id="btnLive">🎥 Живая камера</button>
+      <button class="btn" id="btnSys">📷 Системная камера</button>
       <button class="btn" id="btnGallery">🖼 Галерея</button>
     </div>
+    <p class="hint">Живая камера открывается прямо в окне формата. Системная снимает во весь экран (это нормально, так умеет ОС), формат применяется кропом здесь.</p>
     <div id="vpWrap">
       <div class="viewport" id="vp">
         <img id="photo" alt="" hidden>
@@ -121,11 +127,13 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
     <div class="row spread">
       <label class="cb"><input type="checkbox" id="guidesOn" checked> направляющие</label>
       <div class="row">
+        <button class="btn mini" id="btnFace">🎯 По лицу</button>
         <button class="btn mini" id="rotL">⟲ 90°</button>
         <button class="btn mini" id="rotR">⟳ 90°</button>
         <button class="btn mini" id="reset">Сброс</button>
       </div>
     </div>
+    <p class="hint" id="faceHint"></p>
     <p class="hint">Жёлтые полосы: верхняя — где быть макушке, нижняя — линия глаз. Овал — эталон головы, нижний пунктир — плечи.</p>
     <p class="hint" id="geoHint"></p>
   </section>
@@ -133,8 +141,8 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
   <section class="card">
     <h2>4 · Фон (нейросеть)</h2>
     <div class="chips" id="bgChips">
-      <button class="chip on" data-bg="none"><b>Родной</b><small>как сняли</small></button>
-      <button class="chip" data-bg="#ffffff"><b>Белый</b><small>по ГОСТу</small></button>
+      <button class="chip" data-bg="none"><b>Родной</b><small>как сняли</small></button>
+      <button class="chip on" data-bg="#ffffff"><b>Белый</b><small>по ГОСТу</small></button>
       <button class="chip" data-bg="#f0f0f0"><b>Светло-серый</b><small>мягче к лицу</small></button>
       <button class="chip" data-bg="custom"><b>Свой цвет</b><small>любой</small></button>
     </div>
@@ -143,7 +151,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
     </div>
     <div class="row spread" style="margin-top:8px"><span style="font-size:13px">Мягкость края</span><b id="featherVal">1,5 px</b></div>
     <input type="range" id="feather" min="0" max="4" step="0.5" value="1.5">
-    <p class="hint" id="segStatus">Нейросеть отделения фона не загружена. Загрузится сама, как только выберешь фон не «родной». Один раз ~2 МБ, дальше браузер кэширует.</p>
+    <p class="hint" id="segStatus">Белый фон включён по умолчанию: после загрузки фото нейросеть сама отделит тебя от фона (один раз ~2 МБ, дальше из кэша).</p>
   </section>
 
   <section class="card">
@@ -172,6 +180,7 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
         </div>
       </div>
     </div>
+    <p class="hint">Картинка слева — это буквально содержимое файла: кроп, фон, уголок и пиксели. Что видишь — то и сохранится.</p>
     <div class="row" style="margin-top:8px"><button class="btn primary wide" id="btnSave">💾 Скачать фото</button></div>
 
     <h2 style="margin-top:12px">Лист для печати</h2>
@@ -193,11 +202,11 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
   <section class="card">
     <h2>Чек-лист перед съёмкой</h2>
     <ul class="check" id="checkList">
-      <li>Фон однотонный и светлый, без теней и предметов за спиной (или включи белый фон в разделе 4).</li>
+      <li>Фон однотонный и светлый, без теней и предметов за спиной (белый включен по умолчанию в разделе 4).</li>
       <li>Одежда однотонная, НЕ форменная и НЕ камуфляж: инспектор не должен думать, что ты при исполнении.</li>
       <li>Свет ровный: без бликов на лице и тени под подбородком. Окно — спереди, а не за спиной.</li>
       <li>Голова прямо, плечи горизонтальны, взгляд в камеру.</li>
-      <li>Высота головы 70–80 % кадра (для 45 мм это 32–36 мм).</li>
+      <li>Высота головы 70–80 % кадра (приложение само подскажет процент и подгонит кнопкой 🎯).</li>
       <li>Рот закрыт, выражение лица «я спокоен как удав».</li>
       <li>Очки без бликов и тонировки, глаза полностью видны. Бликует — поверни голову на 5–10°.</li>
       <li>Волосы не закрывают овал лица.</li>
@@ -207,10 +216,31 @@ ul.check input{accent-color:var(--acc2);margin-top:2px;flex:none}
   </section>
 </main>
 
+<!-- оверлей живой камеры: кадр ровно в формате документа -->
+<div id="camOverlay" hidden>
+  <div class="camBox">
+    <div class="viewport" id="camVp">
+      <video id="camVideo" playsinline autoplay muted></video>
+      <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <rect class="gb" x="0" y="8"  width="100" height="8"></rect>
+        <rect class="gb" x="0" y="31" width="100" height="19"></rect>
+        <line class="gd" x1="50" y1="0" x2="50" y2="100"></line>
+        <ellipse class="go" cx="50" cy="48" rx="23" ry="38"></ellipse>
+        <line class="gd" x1="0" y1="90" x2="100" y2="90"></line>
+      </svg>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn" id="camFlip">🔄 Переключить</button>
+      <button class="btn primary" id="camShot">📸 Щёлкнуть</button>
+      <button class="btn" id="camClose">✖ Закрыть</button>
+    </div>
+    <p class="hint" id="camStatus">Запускаю камеру…</p>
+  </div>
+</div>
+
 <div id="printRoot"></div>
 <div id="toast"></div>
-<input type="file" id="fCamFront" accept="image/*" capture="user" hidden>
-<input type="file" id="fCamBack" accept="image/*" capture="environment" hidden>
+<input type="file" id="fSys" accept="image/*" capture="user" hidden>
 <input type="file" id="fGal" accept="image/*" hidden>
 
 <script>
@@ -236,8 +266,9 @@ const PAPERS = [{w:100,h:150,label:'10×15'},{w:210,h:297,label:'A4'}];
 const S = { fmt:FORMATS[0], corner:'none', cornerMm:5, cutLine:true, transp:false,
             dpi:300, type:'jpeg', q:.94, fx:{b:100,c:100,s:100,g:false},
             paper:PAPERS[0], copies:0,
-            bgMode:'none', bg:'none', bgCustom:'#e8e8e8', feather:1.5,
-            mask:null, person:null, seg:null, segState:'idle', // idle|loading|ready|error
+            bgMode:'#ffffff', bg:'#ffffff', bgCustom:'#e8e8e8', feather:1.5, // белый по умолчанию
+            mask:null, person:null, seg:null, segState:'idle',
+            face:null,
             img:null, sw:0, sh:0, bw:0, bh:0, ox:0, oy:0, k:1, url:null };
 
 let toastT;
@@ -255,7 +286,7 @@ function buildFmt(){
     box.appendChild(b);
   });
 }
-function onFmt(){ setVpSize(true); updateGeo(); updateSheetInfo(); updatePreview(); }
+function onFmt(){ setVpSize(true); updateGeo(); updateSheetInfo(); faceHint(); updatePreview(); }
 $('#cw').oninput=$('#ch').oninput=()=>{
   const f=FORMATS.find(x=>x.custom);
   f.w=clamp(+$('#cw').value||35,10,250); f.h=clamp(+$('#ch').value||45,10,350); onFmt();
@@ -318,13 +349,14 @@ vp.addEventListener('pointermove',e=>{
     S.k=nk; S.ox=mx-ux*nk; S.oy=my-uy*nk; applyT();
   } else if(last){ S.ox+=p.x-last.x; S.oy+=p.y-last.y; last=p; applyT(); }
 });
-const endPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2)pinch=null; if(!ptrs.size){last=null;updatePreview();} };
+const endPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2)pinch=null;
+  if(!ptrs.size){ last=null; faceHint(); updatePreview(); } };
 vp.addEventListener('pointerup',endPtr); vp.addEventListener('pointercancel',endPtr);
 vp.addEventListener('wheel',e=>{ // бонус для десктопа: колесо = зум
   if(!S.img) return; e.preventDefault();
   const p=loc(e), ux=(p.x-S.ox)/S.k, uy=(p.y-S.oy)/S.k;
   S.k=clamp(S.k*(e.deltaY<0?1.12:.9),1,8);
-  S.ox=p.x-ux*S.k; S.oy=p.y-uy*S.k; applyT(); updatePreview();
+  S.ox=p.x-ux*S.k; S.oy=p.y-uy*S.k; applyT(); faceHint(); updatePreview();
 },{passive:false});
 
 /* ============ поворот и загрузка ============ */
@@ -340,38 +372,97 @@ function rotate(deg){
   if(!S.img) return;
   S.img=rotCanvas(S.img,deg); S.sw=S.img.width; S.sh=S.img.height;
   if(S.mask) S.mask=rotCanvas(S.mask,deg);   // маска поворачивается вместе с хозяином
+  S.face=null; faceAutoDone=false;           // лицо ищем заново: координаты уехали
   photo.src=S.img.toDataURL('image/jpeg',.95); // только для показа
-  buildPerson(); fitBase(); updatePreview();
+  buildPerson(); fitBase(); queueFace(); faceHint(); updatePreview();
 }
 $('#rotL').onclick=()=>rotate(-90);
 $('#rotR').onclick=()=>rotate(90);
-$('#reset').onclick=()=>{ fitBase(); updatePreview(); toast('Кадр сброшен'); };
+$('#reset').onclick=()=>{ fitBase(); faceHint(); updatePreview(); toast('Кадр сброшен'); };
 $('#guidesOn').onchange=e=>{ $('#guides').style.display=e.target.checked?'':'none'; };
+$('#btnFace').onclick=()=>fitByFace(true);
 
+function adoptImage(src,w,h){ // общий вход для фото: галерея, системная камера, живая камера
+  S.img=src; S.sw=w; S.sh=h;
+  S.mask=null; S.person=null; S.face=null; faceAutoDone=false;
+  if(src instanceof HTMLCanvasElement){ photo.src=src.toDataURL('image/jpeg',.95); }
+  setVpSize(true); updateGeo(); updateSheetInfo(); faceHint(); updatePreview();
+  if(S.bgMode!=='none') ensureSeg();  // белый фон — сам, без напоминаний
+  ensureFace();                       // и голову тоже сами измерим
+}
 function loadFile(f){
   if(!f) return;
   const url=URL.createObjectURL(f), im=new Image();
   im.onload=()=>{ if(S.url)URL.revokeObjectURL(S.url); S.url=url;
-    S.img=im; S.sw=im.naturalWidth||im.width; S.sh=im.naturalHeight||im.height;
-    S.mask=null; S.person=null;                 // новое фото — новая маска
     photo.src=url; photo.hidden=false; $('#ph').style.display='none';
-    setVpSize(true); updateGeo(); updatePreview();
-    if(S.bgMode!=='none') ensureSeg();          // фон уже выбран? отделяем сразу
-    toast('Фото на месте. Палец — двигать, щипок — зум.');
+    adoptImage(im,im.naturalWidth||im.width,im.naturalHeight||im.height);
+    toast('Фото на месте. Фон станет белым сам, голову подгоню кнопкой 🎯.');
   };
   im.onerror=()=>toast('Не смог прочитать файл 😔');
   im.src=url;
 }
-$('#btnCamFront').onclick=()=>$('#fCamFront').click();
-$('#btnCamBack').onclick =()=>$('#fCamBack').click();
-$('#btnGallery').onclick =()=>$('#fGal').click();
-['fCamFront','fCamBack','fGal'].forEach(id=>{
+$('#btnSys').onclick=()=>$('#fSys').click();
+$('#btnGallery').onclick=()=>$('#fGal').click();
+['fSys','fGal'].forEach(id=>{
   $('#'+id).onchange=e=>{ loadFile(e.target.files[0]); e.target.value=''; };
 });
 
-/* ============ фон: нейросеть MediaPipe Selfie Segmentation ============
-   Модель живёт в браузере: качается один раз (~2 МБ), дальше всё локально.
-   Никаких серверов, никаких «ваши селфи улетели в облако». */
+/* ============ живая камера в окне формата ============ */
+const camOverlay=$('#camOverlay'), camVp=$('#camVp'), video=$('#camVideo');
+let camStream=null, camFacing='user';
+function sizeCamVp(){
+  const r=(S.fmt.w||35)/(S.fmt.h||45);
+  const maxW=Math.min(window.innerWidth-40,420), maxH=window.innerHeight*.55;
+  let vw=maxW, vh=vw*r; if(vh>maxH){ vh=maxH; vw=vh/r; }
+  camVp.style.width=Math.round(vw)+'px'; camVp.style.height=Math.round(vh)+'px';
+}
+function stopCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
+async function startCam(facing){
+  stopCam(); camFacing=facing;
+  $('#camStatus').textContent='Запускаю камеру…';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $('#camStatus').textContent='Браузер не отдаёт камеру внутрь страницы (обычно потому, что страница открыта не по HTTPS). Жми «Системная камера» — это план Б.';
+    return;
+  }
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({audio:false,
+      video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}}});
+    video.srcObject=camStream;
+    video.classList.toggle('mir',facing==='user'); // селфи зеркалим, как в зеркале ванной
+    await video.play();
+    $('#camStatus').textContent='Рамка = формат документа. Держи голову в овале и жми «Щёлкнуть».';
+  }catch(err){
+    const why={NotAllowedError:'Камера не разрешена. Разреши в настройках браузера/сайта.',
+               NotFoundError:'Камера не найдена.',
+               NotReadableError:'Камера занята другим приложением. Закрой его.',
+               SecurityError:'Страница не по HTTPS — браузер охраняет камеру как дракон золото.'}[err.name]
+              || ('Ошибка камеры: '+err.name);
+    $('#camStatus').textContent=why+' План Б: «Системная камера» или «Галерея».';
+  }
+}
+$('#btnLive').onclick=()=>{ camOverlay.hidden=false; sizeCamVp(); startCam('user'); };
+$('#camClose').onclick=()=>{ camOverlay.hidden=true; stopCam(); };
+$('#camFlip').onclick=()=>startCam(camFacing==='user'?'environment':'user');
+$('#camShot').onclick=()=>{
+  const vw0=video.videoWidth, vh0=video.videoHeight;
+  if(!vw0) return toast('Камера ещё не стартовала');
+  // берём ровно видимую область: cover-кроп по центру в пропорции формата
+  const r=(S.fmt.w||35)/(S.fmt.h||45), a=vw0/vh0;
+  let sw,sh,sx,sy;
+  if(a>r){ sh=vh0; sw=vh0*r; sx=(vw0-sw)/2; sy=0; }
+  else   { sw=vw0; sh=vw0/r; sx=0; sy=(vh0-sh)/2; }
+  const c=document.createElement('canvas');
+  c.width=Math.round(sw); c.height=Math.round(sh);
+  const x=c.getContext('2d');
+  if(camFacing==='user'){ x.translate(c.width,0); x.scale(-1,1); } // раззеркаливаем: паспорт видит тебя как люди
+  x.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
+  camOverlay.hidden=true; stopCam();
+  photo.hidden=false; $('#ph').style.display='none';
+  adoptImage(c,c.width,c.height);
+  toast('Кадр захвачен в формате! Фон белеет, голова меряется.');
+};
+
+/* ============ фон: нейросеть MediaPipe Selfie Segmentation ============ */
 const SEG_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465629/';
 function segSetText(t){ $('#segStatus').textContent=t; }
 function loadScript(src){ return new Promise((res,rej)=>{
@@ -382,7 +473,7 @@ function ensureSeg(){
   if(S.segState==='loading') return;
   if(S.segState==='ready'&&S.seg){ runSeg(); return; }
   if(!S.img){ segSetText('Сначала загрузи фото — потом буду отделять фон.'); return; }
-  S.segState='loading'; segSetText('Гружу нейросеть (~2 МБ, один раз за сеанс)…');
+  S.segState='loading'; segSetText('Гружу нейросеть фона (~2 МБ, один раз за сеанс)…');
   loadScript(SEG_CDN+'selfie_segmentation.js').then(()=>{
     const seg=new SelfieSegmentation({locateFile:f=>SEG_CDN+f});
     seg.setOptions({modelSelection:1});          // модель поточнее
@@ -391,8 +482,8 @@ function ensureSeg(){
     runSeg();
   }).catch(()=>{
     S.segState='error';
-    segSetText('Нейросети нет сети 😔 Фон останется родным. Само приложение работает офлайн.');
-    toast('Нейросеть не загрузилась: нет сети');
+    segSetText('Нейросети фона нет сети 😔 Сохраню с родным фоном и предупрежу. Само приложение работает офлайн.');
+    toast('Нейросеть фона не загрузилась: нет сети');
   });
 }
 function runSeg(){
@@ -409,7 +500,7 @@ function onSegResults(res){
   const mc=document.createElement('canvas'); mc.width=S.sw; mc.height=S.sh;
   mc.getContext('2d').drawImage(m,0,0,S.sw,S.sh); // растягиваем маску до оригинала
   S.mask=mc; S.segState='ready';
-  segSetText('Фон отделён ✓ Теперь тебя можно поставить хоть на белый, хоть на Луну.');
+  segSetText('Фон отделён ✓ Ты стоишь на белом, как и положено на документе.');
   buildPerson(); updatePreview(); toast('Фон отделён ✓');
 }
 function buildPerson(){ // слой «человек без фона»: фото, обрезанное маской
@@ -440,6 +531,78 @@ $('#feather').oninput=e=>{ S.feather=+e.target.value;
   $('#featherVal').textContent=String(S.feather).replace('.',',')+' px';
   buildPerson(); updatePreview(); };
 
+/* ============ лицо: автоподгонка и контроль размера головы ============
+   BlazeFace находит лицо, мы превращаем его в «голову с волосами» (×1.35)
+   и ставим кадр так, чтобы голова была ~75 % высоты, а глаза — на линии 42 %. */
+const FD_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1643778439/';
+let fd=null, fdState='idle', fdTimer=0, faceAutoDone=false;
+function ensureFace(){
+  if(fdState==='loading') return;
+  if(fdState==='ready'&&fd){ queueFace(); return; }
+  if(!S.img) return;
+  fdState='loading';
+  loadScript(FD_CDN+'face_detection.js').then(()=>{
+    fd=new FaceDetection({locateFile:f=>FD_CDN+f});
+    fd.setOptions({model:'short',minDetectionConfidence:.5});
+    fd.onResults(onFaceResults);
+    fdState='ready'; queueFace();
+  }).catch(()=>{ fdState='error';
+    $('#faceHint').textContent='Автоподгонка по лицу недоступна (нет сети). Целимся по овалу вручную.'; });
+}
+function queueFace(){ clearTimeout(fdTimer); fdTimer=setTimeout(runFace,350); }
+function runFace(){
+  if(!fd||!S.img) return;
+  const maxD=512, sc=Math.min(1,maxD/Math.max(S.sw,S.sh));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(S.sw*sc)); c.height=Math.max(1,Math.round(S.sh*sc));
+  c.getContext('2d').drawImage(S.img,0,0,c.width,c.height);
+  fd.send({image:c}).catch(()=>{});
+}
+function onFaceResults(res){
+  const d=(res.detections&&res.detections[0])||null;
+  if(!d||!d.boundingBox){ S.face=null; faceHint(); return; }
+  const bb=d.boundingBox, lm=d.landmarks||[];      // координаты нормированные (0..1)
+  const get=n=>{ const p=lm.find(l=>l.name===n); return p?{x:p.x,y:p.y}:null; };
+  const eL=get('leftEye'), eR=get('rightEye');
+  S.face={ cx:bb.xCenter, cy:bb.yCenter, w:bb.width, h:bb.height,
+           eyeY:(eL&&eR)?(eL.y+eR.y)/2:bb.yCenter-bb.height*.15 };
+  if(!faceAutoDone){ faceAutoDone=true; fitByFace(false); } // первый раз ставим кадр сами
+  faceHint(); updatePreview();
+}
+function fitByFace(manual){
+  if(!S.face||!S.img){ if(manual) toast('Лицо ещё не найдено — секунду'); return; }
+  const f=S.face, r=(S.fmt.w||35)/(S.fmt.h||45);
+  const headPx=f.h*1.35*S.sh;              // лицо + запас на причёску
+  const HsWant=headPx/0.75, WsWant=HsWant*r; // видимая область в px оригинала
+  const vw=vp.clientWidth, vh=vp.clientHeight, b=Math.max(vw/S.sw, vh/S.sh);
+  const kNeed=vw/(b*WsWant);
+  if(kNeed<1){ if(manual) toast('Лицо крупнее кадра: отойди дальше и пересними'); return; }
+  const k=clamp(kNeed,1,8);
+  const Ws=vw/(b*k), Hs=vh/(b*k);          // фактическая видимая область
+  let x0=f.cx*S.sw-Ws/2;
+  let y0=f.eyeY*S.sh-0.42*Hs;              // глаза на 42 % высоты — паспортная классика
+  x0=clamp(x0,0,Math.max(0,S.sw-Ws)); y0=clamp(y0,0,Math.max(0,S.sh-Hs));
+  S.k=k; S.ox=-x0*b*k; S.oy=-y0*b*k;
+  applyT(); faceHint(); updatePreview();
+  if(manual) toast('Подогнано: голова ≈75 % кадра, глаза на линии');
+}
+function faceHint(){
+  const el=$('#faceHint');
+  if(!S.img){ el.textContent=''; return; }
+  if(!S.face){
+    el.style.color='';
+    el.textContent=(fdState==='ready')?'Ищу лицо…':(fdState==='error')?'':'Автоподгонка: грузится модель лица…';
+    return;
+  }
+  const b=Math.max(vp.clientWidth/S.sw, vp.clientHeight/S.sh);
+  const hVis=vp.clientHeight/(b*S.k);      // сколько px оригинала видно по высоте
+  const pct=Math.round(S.face.h*1.35*S.sh/hVis*100);
+  const ok=pct>=70&&pct<=80;
+  el.style.color=ok?'#2dd4a7':'';
+  el.textContent='Голова: '+pct+' % кадра (норма 70–80). '
+    +(ok?'✓ Вот теперь похоже на паспорт!':(pct<70?'Мала — приблизь или жми 🎯.':'Велика — отодвинь или жми 🎯.'));
+}
+
 /* ============ свет/цвет ============ */
 ['b','c','s'].forEach(k=>{
   const el=$('#fx'+k);
@@ -464,18 +627,13 @@ function renderOne(dpi){
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d');
   x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
-  if(!S.transp){ x.fillStyle=(S.bg!=='none')?S.bg:'#fff'; x.fillRect(0,0,W,H); } // подложка: белый/серой/свой
-  if(S.bg!=='none' && S.person){
-    const sc=W/(vp.clientWidth||1);
+  if(!S.transp){ x.fillStyle=(S.bg!=='none')?S.bg:'#fff'; x.fillRect(0,0,W,H); } // подложка: белый/серый/свой
+  const src=(S.bg!=='none'&&S.person)?S.person:S.img;
+  if(src){
+    const sc=W/(vp.clientWidth||1);          // CSS-пиксели рамки → пиксели файла
     const hasF=('filter' in x);
     if(hasF) x.filter=fxStr();
-    x.drawImage(S.person,S.ox*sc,S.oy*sc,S.bw*S.k*sc,S.bh*S.k*sc); // человек поверх нового фона
-    if(hasF) x.filter='none'; else fxFallback(x,W,H);
-  } else if(S.img){
-    const sc=W/(vp.clientWidth||1);
-    const hasF=('filter' in x);
-    if(hasF) x.filter=fxStr();
-    x.drawImage(S.img,S.ox*sc,S.oy*sc,S.bw*S.k*sc,S.bh*S.k*sc);
+    x.drawImage(src,S.ox*sc,S.oy*sc,S.bw*S.k*sc,S.bh*S.k*sc);
     if(hasF) x.filter='none'; else fxFallback(x,W,H);
   }
   if(S.corner!=='none') cutCorner(x,W,H,mm2px(S.cornerMm,dpi),S.corner,dpi);
@@ -636,11 +794,17 @@ const baseName=()=>{
 };
 $('#btnSave').onclick=async()=>{
   if(!S.img) return toast('Сначала загрузите фото');
-  const type=(S.transp||S.bgMode!=='none')?'image/png':(S.type==='png'?'image/png':'image/jpeg');
-  if(S.bgMode!=='none'&&!S.person) return toast('Нейросеть ещё не отделила фон, подожди секунду');
-  const blob=await toBlobDpi(renderOne(),type,S.dpi);
+  const withBg=(S.bgMode!=='none'&&S.person);
+  if(S.bgMode!=='none'&&!S.person&&S.segState==='loading')
+    return toast('Секунду: нейросеть доотделяет фон…');
+  if(S.bgMode!=='none'&&!S.person)
+    toast('Нейросети фона нет — сохраню с родным фоном, проверь сеть');
+  const type=(S.transp||withBg)?'image/png':(S.type==='png'?'image/png':'image/jpeg');
+  const c=renderOne();
+  const blob=await toBlobDpi(c,type,S.dpi);
   const name=baseName()+(type==='image/png'?'.png':'.jpg');
-  saveBlob(blob,name); toast('Сохранено: '+name);
+  saveBlob(blob,name);
+  toast('Сохранено: '+name+' ('+c.width+'×'+c.height+' px)');
 };
 $('#btnSheet').onclick=async()=>{
   if(!S.img) return toast('Сначала загрузите фото');
@@ -655,7 +819,7 @@ $('#btnPrint').onclick=()=>{
   $('#printRoot').innerHTML='<img src="'+r.canvas.toDataURL('image/jpeg',.95)
     +'" style="width:'+S.paper.w+'mm;height:'+S.paper.h+'mm;display:block">';
   let st=$('#pageStyle');
-  if(!st){ st=document.createElement('style'); st.id='pageStyle'; st=document.head.appendChild(st); }
+  if(!st){ st=document.createElement('style'); st.id='pageStyle'; document.head.appendChild(st); }
   st.textContent='@page{size:'+S.paper.w+'mm '+S.paper.h+'mm;margin:0}';
   setTimeout(()=>window.print(),200);
 };
@@ -665,8 +829,9 @@ let rzT;
 window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
   const ow=vp.clientWidth, oh=vp.clientHeight;
   setVpSize(false);
+  if(!camOverlay.hidden) sizeCamVp();
   if(S.img&&ow){ const s=((vp.clientWidth/ow)+(vp.clientHeight/oh))/2;
-    S.bw*=s; S.bh*=s; S.ox*=s; S.oy*=s; applyT(); updatePreview(); }
+    S.bw*=s; S.bh*=s; S.ox*=s; S.oy*=s; applyT(); faceHint(); updatePreview(); }
 },200); });
 
 /* ============ чек-лист с памятью (галочки переживут перезагрузку) ============ */
