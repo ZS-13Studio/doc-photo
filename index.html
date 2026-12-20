@@ -12,7 +12,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{background:linear-gradient(180deg,#0c111d,#0f1420 30%);color:var(--txt);
-     font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:46px}
+     font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+     padding-bottom:calc(46px + env(safe-area-inset-bottom,0px))} /* низ не обрежется даже с жестовой полосой */
 header{max-width:720px;margin:0 auto;padding:14px 14px 4px}
 h1{font-size:19px;margin:0}
 .sub{color:var(--mut);font-size:12.5px;margin:2px 0 0}
@@ -60,7 +61,7 @@ input[type=color]{width:52px;height:34px;border:1px solid var(--line);border-rad
 #camOverlay{position:fixed;inset:0;background:rgba(5,8,14,.94);z-index:60;display:flex;align-items:center;justify-content:center;padding:14px}
 #camOverlay[hidden]{display:none}
 .camBox{width:100%;max-width:420px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:#1c2740;
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#1c2740;
        border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;
        pointer-events:none;transition:.25s;z-index:70;max-width:88vw}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -269,7 +270,11 @@ const S = { fmt:FORMATS[0], corner:'none', cornerMm:5, cutLine:true, transp:fals
             bgMode:'#ffffff', bg:'#ffffff', bgCustom:'#e8e8e8', feather:1.5, // белый по умолчанию
             mask:null, person:null, seg:null, segState:'idle',
             face:null,
-            img:null, sw:0, sh:0, bw:0, bh:0, ox:0, oy:0, k:1, url:null };
+            /* ГЛАВНОЕ В v5: кадр хранится в px ОРИГИНАЛА, а не экрана.
+               view = {x,y,w,h} — видимый прямоугольник исходного фото.
+               Экран прыгает, адресная строка танцует — файл не плывёт. */
+            view:null,
+            img:null, sw:0, sh:0, url:null };
 
 let toastT;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show');
@@ -305,58 +310,77 @@ $('#cornerSize').oninput=e=>{ S.cornerMm=+e.target.value;
 $('#cutLine').onchange=e=>{ S.cutLine=e.target.checked; updatePreview(); };
 $('#transp').onchange =e=>{ S.transp =e.target.checked; updatePreview(); };
 
-/* ============ вьюпорт и жесты ============ */
+/* ============ кадр: математика в координатах оригинала ============ */
 const vp=$('#vp'), photo=$('#photo');
+const aspect=()=> (S.fmt.w||35)/(S.fmt.h||45);
+function coverRect(){ // стартовый кадр: фото покрывает рамку целиком, без белых полей
+  const r=aspect(); let w,h;
+  if(S.sw/S.sh > r){ h=S.sh; w=h*r; } else { w=S.sw; h=w/r; }
+  return {w,h,x:(S.sw-w)/2,y:(S.sh-h)/2};
+}
+function setView(v){
+  if(!S.img) return;
+  const c=coverRect();
+  const w=clamp(v.w, c.w/8, c.w);   // дальше cover не отъезжаем: белых полос не будет НИКОГДА
+  const h=w/aspect();
+  S.view={ w,h, x:clamp(v.x,0,Math.max(0,S.sw-w)), y:clamp(v.y,0,Math.max(0,S.sh-h)) };
+  applyView();
+}
+function applyView(){ // экран — просто проекция кадра; на файл не влияет
+  if(!S.img||!S.view) return;
+  const scale=vp.clientWidth/S.view.w;
+  photo.style.width=(S.sw*scale)+'px';
+  photo.style.transform='translate('+(-S.view.x*scale)+'px,'+(-S.view.y*scale)+'px)';
+}
 function setVpSize(refit){
-  const r=(S.fmt.w||35)/(S.fmt.h||45);
+  const r=aspect();
   const maxW=$('#vpWrap').clientWidth||320, maxH=Math.min(window.innerHeight*.5,520);
   let vw=maxW, vh=vw*r; if(vh>maxH){ vh=maxH; vw=vh/r; }
   vp.style.width=Math.round(vw)+'px'; vp.style.height=Math.round(vh)+'px';
-  refit ? fitBase() : applyT();
+  if(refit&&S.img) setView(coverRect()); else applyView();
 }
-function fitBase(){ // вписываем фото «cover» и центрируем
-  if(!S.img) return;
-  const vw=vp.clientWidth, vh=vp.clientHeight;
-  const b=Math.max(vw/S.sw, vh/S.sh);
-  S.bw=S.sw*b; S.bh=S.sh*b; S.k=1;
-  S.ox=(vw-S.bw)/2; S.oy=(vh-S.bh)/2; applyT();
-}
-function applyT(){ // не даём фото уползти за рамку — как коту за пределы коробки
-  S.k=clamp(S.k,1,8);
-  const vw=vp.clientWidth, vh=vp.clientHeight, w=S.bw*S.k, h=S.bh*S.k;
-  S.ox=clamp(S.ox,Math.min(0,vw-w),0); S.oy=clamp(S.oy,Math.min(0,vh-h),0);
-  photo.style.width=S.bw*S.k+'px';
-  photo.style.transform='translate('+S.ox+'px,'+S.oy+'px)';
-}
+
+/* ============ жесты: пан и щипок ============ */
 const ptrs=new Map(); let pinch=null, last=null;
 const loc=e=>{ const r=vp.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
 vp.addEventListener('pointerdown',e=>{
   if(!S.img) return;
   vp.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,loc(e));
   if(ptrs.size===2){ const p=[...ptrs.values()];
-    pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,k:S.k,ox:S.ox,oy:S.oy,
-           mx:(p[0].x+p[1].x)/2,my:(p[0].y+p[1].y)/2}; last=null;
+    pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1, view:{...S.view},
+           mx:(p[0].x+p[1].x)/2, my:(p[0].y+p[1].y)/2}; last=null;
   } else last=loc(e);
 });
 vp.addEventListener('pointermove',e=>{
-  if(!ptrs.has(e.pointerId)) return;
+  if(!ptrs.has(e.pointerId)||!S.view) return;
   const p=loc(e); ptrs.set(e.pointerId,p);
+  const scale=vp.clientWidth/S.view.w;
   if(pinch&&ptrs.size>=2){
     const q=[...ptrs.values()], d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1;
     const mx=(q[0].x+q[1].x)/2, my=(q[0].y+q[1].y)/2;
-    const nk=clamp(pinch.k*d/pinch.d,1,8);
-    const ux=(pinch.mx-pinch.ox)/pinch.k, uy=(pinch.my-pinch.oy)/pinch.k; // точка под пальцами не плывёт
-    S.k=nk; S.ox=mx-ux*nk; S.oy=my-uy*nk; applyT();
-  } else if(last){ S.ox+=p.x-last.x; S.oy+=p.y-last.y; last=p; applyT(); }
+    const s0=vp.clientWidth/pinch.view.w;
+    const ux=pinch.view.x+pinch.mx/s0, uy=pinch.view.y+pinch.my/s0; // точка под пальцами не плывёт
+    const c=coverRect();
+    const nw=clamp(pinch.view.w*pinch.d/d, c.w/8, c.w);
+    const ns=vp.clientWidth/nw;
+    setView({w:nw, x:ux-mx/ns, y:uy-my/ns});
+  } else if(last){
+    setView({w:S.view.w, x:S.view.x-(p.x-last.x)/scale, y:S.view.y-(p.y-last.y)/scale});
+    last=p;
+  }
 });
 const endPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2)pinch=null;
   if(!ptrs.size){ last=null; faceHint(); updatePreview(); } };
 vp.addEventListener('pointerup',endPtr); vp.addEventListener('pointercancel',endPtr);
 vp.addEventListener('wheel',e=>{ // бонус для десктопа: колесо = зум
-  if(!S.img) return; e.preventDefault();
-  const p=loc(e), ux=(p.x-S.ox)/S.k, uy=(p.y-S.oy)/S.k;
-  S.k=clamp(S.k*(e.deltaY<0?1.12:.9),1,8);
-  S.ox=p.x-ux*S.k; S.oy=p.y-uy*S.k; applyT(); faceHint(); updatePreview();
+  if(!S.img||!S.view) return; e.preventDefault();
+  const p=loc(e), scale=vp.clientWidth/S.view.w;
+  const ux=S.view.x+p.x/scale, uy=S.view.y+p.y/scale;
+  const c=coverRect();
+  const nw=clamp(S.view.w*(e.deltaY<0?.9:1.12), c.w/8, c.w);
+  const ns=vp.clientWidth/nw;
+  setView({w:nw, x:ux-p.x/ns, y:uy-p.y/ns});
+  faceHint(); updatePreview();
 },{passive:false});
 
 /* ============ поворот и загрузка ============ */
@@ -374,11 +398,11 @@ function rotate(deg){
   if(S.mask) S.mask=rotCanvas(S.mask,deg);   // маска поворачивается вместе с хозяином
   S.face=null; faceAutoDone=false;           // лицо ищем заново: координаты уехали
   photo.src=S.img.toDataURL('image/jpeg',.95); // только для показа
-  buildPerson(); fitBase(); queueFace(); faceHint(); updatePreview();
+  buildPerson(); setView(coverRect()); queueFace(); faceHint(); updatePreview();
 }
 $('#rotL').onclick=()=>rotate(-90);
 $('#rotR').onclick=()=>rotate(90);
-$('#reset').onclick=()=>{ fitBase(); faceHint(); updatePreview(); toast('Кадр сброшен'); };
+$('#reset').onclick=()=>{ setView(coverRect()); faceHint(); updatePreview(); toast('Кадр сброшен'); };
 $('#guidesOn').onchange=e=>{ $('#guides').style.display=e.target.checked?'':'none'; };
 $('#btnFace').onclick=()=>fitByFace(true);
 
@@ -411,7 +435,7 @@ $('#btnGallery').onclick=()=>$('#fGal').click();
 const camOverlay=$('#camOverlay'), camVp=$('#camVp'), video=$('#camVideo');
 let camStream=null, camFacing='user';
 function sizeCamVp(){
-  const r=(S.fmt.w||35)/(S.fmt.h||45);
+  const r=aspect();
   const maxW=Math.min(window.innerWidth-40,420), maxH=window.innerHeight*.55;
   let vw=maxW, vh=vw*r; if(vh>maxH){ vh=maxH; vw=vh/r; }
   camVp.style.width=Math.round(vw)+'px'; camVp.style.height=Math.round(vh)+'px';
@@ -447,7 +471,7 @@ $('#camShot').onclick=()=>{
   const vw0=video.videoWidth, vh0=video.videoHeight;
   if(!vw0) return toast('Камера ещё не стартовала');
   // берём ровно видимую область: cover-кроп по центру в пропорции формата
-  const r=(S.fmt.w||35)/(S.fmt.h||45), a=vw0/vh0;
+  const r=aspect(), a=vw0/vh0;
   let sw,sh,sx,sy;
   if(a>r){ sh=vh0; sw=vh0*r; sx=(vw0-sw)/2; sy=0; }
   else   { sw=vw0; sh=vw0/r; sx=0; sy=(vh0-sh)/2; }
@@ -531,9 +555,7 @@ $('#feather').oninput=e=>{ S.feather=+e.target.value;
   $('#featherVal').textContent=String(S.feather).replace('.',',')+' px';
   buildPerson(); updatePreview(); };
 
-/* ============ лицо: автоподгонка и контроль размера головы ============
-   BlazeFace находит лицо, мы превращаем его в «голову с волосами» (×1.35)
-   и ставим кадр так, чтобы голова была ~75 % высоты, а глаза — на линии 42 %. */
+/* ============ лицо: автоподгонка и контроль размера головы ============ */
 const FD_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1643778439/';
 let fd=null, fdState='idle', fdTimer=0, faceAutoDone=false;
 function ensureFace(){
@@ -571,32 +593,27 @@ function onFaceResults(res){
 }
 function fitByFace(manual){
   if(!S.face||!S.img){ if(manual) toast('Лицо ещё не найдено — секунду'); return; }
-  const f=S.face, r=(S.fmt.w||35)/(S.fmt.h||45);
+  const f=S.face, r=aspect(), c=coverRect();
   const headPx=f.h*1.35*S.sh;              // лицо + запас на причёску
-  const HsWant=headPx/0.75, WsWant=HsWant*r; // видимая область в px оригинала
-  const vw=vp.clientWidth, vh=vp.clientHeight, b=Math.max(vw/S.sw, vh/S.sh);
-  const kNeed=vw/(b*WsWant);
-  if(kNeed<1){ if(manual) toast('Лицо крупнее кадра: отойди дальше и пересними'); return; }
-  const k=clamp(kNeed,1,8);
-  const Ws=vw/(b*k), Hs=vh/(b*k);          // фактическая видимая область
-  let x0=f.cx*S.sw-Ws/2;
-  let y0=f.eyeY*S.sh-0.42*Hs;              // глаза на 42 % высоты — паспортная классика
-  x0=clamp(x0,0,Math.max(0,S.sw-Ws)); y0=clamp(y0,0,Math.max(0,S.sh-Hs));
-  S.k=k; S.ox=-x0*b*k; S.oy=-y0*b*k;
-  applyT(); faceHint(); updatePreview();
+  let Ws=(headPx/0.75)*r;                  // видимая ширина в px оригинала
+  if(Ws>c.w){ if(manual) toast('Лицо крупнее кадра: отойди дальше и пересними'); return; }
+  Ws=clamp(Ws, c.w/8, c.w);
+  const Hs=Ws/r;
+  const x=clamp(f.cx*S.sw-Ws/2, 0, Math.max(0,S.sw-Ws));
+  const y=clamp(f.eyeY*S.sh-0.42*Hs, 0, Math.max(0,S.sh-Hs)); // глаза на 42 % высоты
+  setView({w:Ws,h:Hs,x,y});
+  faceHint(); updatePreview();
   if(manual) toast('Подогнано: голова ≈75 % кадра, глаза на линии');
 }
 function faceHint(){
   const el=$('#faceHint');
-  if(!S.img){ el.textContent=''; return; }
+  if(!S.img||!S.view){ el.textContent=''; return; }
   if(!S.face){
     el.style.color='';
     el.textContent=(fdState==='ready')?'Ищу лицо…':(fdState==='error')?'':'Автоподгонка: грузится модель лица…';
     return;
   }
-  const b=Math.max(vp.clientWidth/S.sw, vp.clientHeight/S.sh);
-  const hVis=vp.clientHeight/(b*S.k);      // сколько px оригинала видно по высоте
-  const pct=Math.round(S.face.h*1.35*S.sh/hVis*100);
+  const pct=Math.round(S.face.h*1.35*S.sh/S.view.h*100); // голова / видимая высота кадра
   const ok=pct>=70&&pct<=80;
   el.style.color=ok?'#2dd4a7':'';
   el.textContent='Голова: '+pct+' % кадра (норма 70–80). '
@@ -620,20 +637,21 @@ document.querySelectorAll('#paperChips .chip').forEach(b=>b.onclick=()=>{ S.pape
   document.querySelectorAll('#paperChips .chip').forEach(x=>x.classList.toggle('on',x===b)); updateSheetInfo(); });
 $('#copies').oninput=e=>{ S.copies=clamp(+e.target.value||1,1,99); };
 
-/* ============ рендер одного фото ============ */
+/* ============ рендер одного фото ============
+   v5: берём прямоугольник ОРИГИНАЛА напрямую. Никаких CSS-пикселей —
+   поэтому ни resize, ни адресная строка, ни поворот экрана не влияют на файл. */
 function renderOne(dpi){
   dpi=dpi||S.dpi;
   const W=mm2px(S.fmt.w,dpi), H=mm2px(S.fmt.h,dpi);
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d');
   x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
-  if(!S.transp){ x.fillStyle=(S.bg!=='none')?S.bg:'#fff'; x.fillRect(0,0,W,H); } // подложка: белый/серый/свой
+  if(!S.transp){ x.fillStyle=(S.bg!=='none')?S.bg:'#fff'; x.fillRect(0,0,W,H); }
   const src=(S.bg!=='none'&&S.person)?S.person:S.img;
-  if(src){
-    const sc=W/(vp.clientWidth||1);          // CSS-пиксели рамки → пиксели файла
+  if(src&&S.view){
     const hasF=('filter' in x);
     if(hasF) x.filter=fxStr();
-    x.drawImage(src,S.ox*sc,S.oy*sc,S.bw*S.k*sc,S.bh*S.k*sc);
+    x.drawImage(src, S.view.x, S.view.y, S.view.w, S.view.h, 0, 0, W, H);
     if(hasF) x.filter='none'; else fxFallback(x,W,H);
   }
   if(S.corner!=='none') cutCorner(x,W,H,mm2px(S.cornerMm,dpi),S.corner,dpi);
@@ -691,7 +709,7 @@ function renderSheet(){
   const W=mm2px(p.w,dpi), H=mm2px(p.h,dpi);
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H);
-  if(!S.img||!L.n) return {canvas:c,dpi};
+  if(!S.img||!L.n||!S.view) return {canvas:c,dpi};
   const one=renderOne(dpi), mm=dpi/25.4, g=gap*mm;
   const fw=(L.rot?S.fmt.h:S.fmt.w)*mm, fh=(L.rot?S.fmt.w:S.fmt.h)*mm;
   const bw=L.cols*fw+(L.cols-1)*g, bh=L.rows*fh+(L.rows-1)*g;
@@ -824,14 +842,12 @@ $('#btnPrint').onclick=()=>{
   setTimeout(()=>window.print(),200);
 };
 
-/* ============ поворот экрана: кадр не сбрасываем, а пересчитываем ============ */
+/* ============ поворот экрана / адресная строка: только проекция, кадр не трогаем ============ */
 let rzT;
 window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{
-  const ow=vp.clientWidth, oh=vp.clientHeight;
-  setVpSize(false);
+  setVpSize(false);                 // v5: view в px оригинала — пересчитывать нечего
   if(!camOverlay.hidden) sizeCamVp();
-  if(S.img&&ow){ const s=((vp.clientWidth/ow)+(vp.clientHeight/oh))/2;
-    S.bw*=s; S.bh*=s; S.ox*=s; S.oy*=s; applyT(); faceHint(); updatePreview(); }
+  faceHint(); updatePreview();
 },200); });
 
 /* ============ чек-лист с памятью (галочки переживут перезагрузку) ============ */
